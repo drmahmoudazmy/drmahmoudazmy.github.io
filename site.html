@@ -585,6 +585,128 @@
       grid-template-columns: 1fr 1fr;
       gap: 7px;
     }
+    /* Luxury Patient Guides (?g=after-bonding & ?g=retainer) */
+    .guide-head-card {
+      background: linear-gradient(155deg, rgba(212, 175, 55, 0.16), rgba(16, 14, 11, 0.96) 65%);
+      border: 1.5px solid rgba(212, 175, 55, 0.45);
+      border-radius: 20px;
+      padding: 14px 14px 13px;
+      text-align: center;
+      margin-bottom: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+    }
+    .guide-head-ico {
+      font-size: 26px;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+    .guide-head-title {
+      font-size: 16.5px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+    .guide-head-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      line-height: 1.5;
+    }
+    .guide-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .guide-sw-btn {
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .guide-sw-btn.active {
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(212, 175, 55, 0.32);
+    }
+    .guide-card {
+      background: linear-gradient(160deg, rgba(26, 22, 16, 0.92), rgba(12, 11, 9, 0.97));
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 16px;
+      padding: 12px 13px;
+      margin-bottom: 9px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+    }
+    .guide-card.warn-card {
+      border-color: rgba(239, 68, 68, 0.42);
+      background: linear-gradient(160deg, rgba(45, 18, 18, 0.65), rgba(14, 11, 10, 0.96));
+    }
+    .guide-card.ok-card {
+      border-color: rgba(34, 197, 94, 0.38);
+      background: linear-gradient(160deg, rgba(16, 38, 25, 0.62), rgba(12, 11, 10, 0.96));
+    }
+    .guide-card-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--gold-soft);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .guide-card.warn-card .guide-card-title { color: #fca5a5; }
+    .guide-card.ok-card .guide-card-title { color: #86efac; }
+    .guide-ul {
+      margin: 0;
+      padding: 0 16px 0 0;
+      list-style: disc;
+      color: #e6dfd1;
+      font-size: 11.5px;
+      line-height: 1.65;
+    }
+    .guide-ul li {
+      margin-bottom: 4px;
+    }
+    .guide-ul li:last-child { margin-bottom: 0; }
+    .guide-ul b { color: #ffffff; font-weight: 800; }
+    .guide-schedule-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 4px;
+    }
+    .guide-phase-box {
+      background: rgba(212, 175, 55, 0.09);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 12px;
+      padding: 9px 8px;
+      text-align: center;
+    }
+    .guide-phase-big {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--gold-soft);
+      margin-bottom: 2px;
+    }
+    .guide-phase-sub {
+      font-size: 10.5px;
+      color: #dfd7c7;
+      line-height: 1.4;
+      font-weight: 700;
+    }
+    .guide-back-bar {
+      display: flex;
+      gap: 7px;
+      margin-top: 10px;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -616,6 +738,9 @@
 
         <!-- 3A) DEDICATED SINGLE-CLINIC MODE (?c=bendary / ?c=perla / etc.) -->
         <div id="soloClinicContainer" class="hidden"></div>
+
+        <!-- 3A-2) INTEGRATED LUXURY GUIDES (?g=after-bonding / ?g=retainer) -->
+        <div id="guideContainer" class="hidden"></div>
 
         <!-- 3B) FULL MULTI-CLINIC SITE MODE (Default) -->
         <div id="fullSiteContainer">
@@ -771,8 +896,8 @@
                 دليل شامل للأكل المسموح والممنوع، طرق التنظيف اليومي، والعناية بالمثبّت بعد فك التقويم للحفاظ على ابتسامتك مدى الحياة.
               </div>
               <div class="btn-row-2">
-                <a class="cta-outline" id="guideAfterBtn" href="https://sites.google.com/view/drmahmoudazmy/after-bonding" target="_blank" rel="noopener noreferrer">🦷 تعليمات ما بعد التركيب</a>
-                <a class="cta-outline" id="guideRetainerBtn" href="https://sites.google.com/view/drmahmoudazmy/retainer" target="_blank" rel="noopener noreferrer">😁 دليل المثبّت (Retainer)</a>
+                <button class="cta-outline" id="guideAfterBtn" onclick="openBuiltInGuide('after-bonding')">🦷 تعليمات ما بعد التركيب</button>
+                <button class="cta-outline" id="guideRetainerBtn" onclick="openBuiltInGuide('retainer')">😁 دليل المثبّت (Retainer)</button>
               </div>
             </div>
           </div>
@@ -780,9 +905,9 @@
 
         <!-- Quick Footer Guides & Social Links -->
         <div class="footer-guides">
-          <div class="btn-row-2">
-            <a class="cta-outline" id="footAfterBtn" href="https://sites.google.com/view/drmahmoudazmy/after-bonding" target="_blank" rel="noopener noreferrer">تعليمات ما بعد التركيب</a>
-            <a class="cta-outline" id="footRetainerBtn" href="https://sites.google.com/view/drmahmoudazmy/retainer" target="_blank" rel="noopener noreferrer">دليل المثبّت (Retainer)</a>
+          <div class="btn-row-2" id="footerGuideBtnsRow">
+            <button class="cta-outline" id="footAfterBtn" onclick="openBuiltInGuide('after-bonding')">تعليمات ما بعد التركيب</button>
+            <button class="cta-outline" id="footRetainerBtn" onclick="openBuiltInGuide('retainer')">دليل المثبّت (Retainer)</button>
           </div>
 
           <div class="social-row">
@@ -826,6 +951,8 @@
 
     const LIVE_CLINICS = Object.assign({}, FALLBACK_CLINICS);
     let _activeSoloSlug = '';
+    let _activeGuideKey = '';
+    let _isStandaloneGuideUrl = false;
     let _liveDataLoaded = false;
 
     function detectSoloSlug_() {
@@ -834,6 +961,165 @@
       if (!raw) return '';
       if (FALLBACK_CLINICS[raw]) return raw;
       return '';
+    }
+
+    function detectGuideKey_() {
+      const params = new URLSearchParams(window.location.search);
+      let raw = (params.get('g') || params.get('guide') || params.get('page') || (window.location.hash || '').replace(/^#/, '') || '').trim().toLowerCase();
+      if (raw === 'after-bonding' || raw === 'afterbonding' || raw === 'bonding' || raw === 'instructions') return 'after-bonding';
+      if (raw === 'retainer' || raw === 'retainers') return 'retainer';
+      return '';
+    }
+
+    function openBuiltInGuide(guideKey) {
+      _activeGuideKey = guideKey;
+      renderGuideView_(guideKey);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeBuiltInGuide() {
+      _activeGuideKey = '';
+      const guideBox = document.getElementById('guideContainer');
+      const footRow = document.getElementById('footerGuideBtnsRow');
+      if (guideBox) guideBox.classList.add('hidden');
+      if (footRow) footRow.classList.remove('hidden');
+
+      if (_activeSoloSlug) {
+        renderSoloClinicView_(_activeSoloSlug);
+      } else {
+        document.title = 'Dr.Mahmoud Azmy — Orthodontics Booking';
+        const pill = document.getElementById('topHeroPill');
+        if (pill) pill.textContent = 'حجز ميعاد تقويم الأسنان • Orthodontic Booking';
+        const fullBox = document.getElementById('fullSiteContainer');
+        if (fullBox) fullBox.classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderGuideView_(guideKey) {
+      const isRetainer = (guideKey === 'retainer');
+      const fullBox = document.getElementById('fullSiteContainer');
+      const soloBox = document.getElementById('soloClinicContainer');
+      const guideBox = document.getElementById('guideContainer');
+      const footRow = document.getElementById('footerGuideBtnsRow');
+      const pill = document.getElementById('topHeroPill');
+
+      if (fullBox) fullBox.classList.add('hidden');
+      if (soloBox) soloBox.classList.add('hidden');
+      if (footRow) footRow.classList.add('hidden');
+      if (!guideBox) return;
+      guideBox.classList.remove('hidden');
+
+      document.title = isRetainer
+        ? 'دليل المثبّت (Retainer) — Dr.Mahmoud Azmy'
+        : 'تعليمات ما بعد تركيب التقويم — Dr.Mahmoud Azmy';
+      if (pill) {
+        pill.textContent = isRetainer
+          ? 'دليل العناية بالمثبّت • Retainer Guide'
+          : 'تعليمات ما بعد التركيب • After-Bonding Guide';
+      }
+
+      let h = '';
+      // Quick Switcher between the 2 Guides
+      h += '<div class="guide-switcher">';
+      h += '<button class="guide-sw-btn ' + (!isRetainer ? 'active' : '') + '" onclick="openBuiltInGuide(\'after-bonding\')">🦷 تعليمات ما بعد التركيب</button>';
+      h += '<button class="guide-sw-btn ' + (isRetainer ? 'active' : '') + '" onclick="openBuiltInGuide(\'retainer\')">😁 دليل المثبّت (Retainer)</button>';
+      h += '</div>';
+
+      if (!isRetainer) {
+        // ============================================================
+        // GUIDE 1: AFTER-BONDING INSTRUCTIONS (تعليمات ما بعد التركيب)
+        // ============================================================
+        h += '<div class="guide-head-card">';
+        h += '<div class="guide-head-ico">🦷✨</div>';
+        h += '<div class="guide-head-title">ألف مبروك بداية رحلة ابتسامتك!</div>';
+        h += '<div class="guide-head-sub">التزامك بالتعليمات دي هيحمي التقويم ويخلّص رحلتك في أسرع وقت وبأفضل نتيجة.</div>';
+        h += '</div>';
+
+        h += '<div class="guide-card">';
+        h += '<div class="guide-card-title"><span>⏳ أول 3 – 5 أيام بعد التركيب</span><span class="align-pct-pill">طبيعي تماماً</span></div>';
+        h += '<ul class="guide-ul">';
+        h += '<li>إحساس <b>شد بسيط أو حساسية عند المضغ</b> أول أيام طبيعي جداً، وده دليل إن الأسنان بدأت تتحرك في مسارها الصح.</li>';
+        h += '<li>التزم بـ <b>الأكل الطري والمشروبات الباردة</b> (زبادي، شوربة، مكرونة، بطاطس مهروسة) أول يومين لتقليل أي انزعاج.</li>';
+        h += '<li>لو حسّيت بأي احتكاك مع الخد أو الشفة: نشّف البراكت بقطنة وحط عليها قطعة صغيرة من <b>شمع التقويم (Ortho Wax)</b> هيريّحك فوراً.</li>';
+        h += '</ul></div>';
+
+        h += '<div class="guide-card warn-card">';
+        h += '<div class="guide-card-title"><span>🚫 الأكل الممنوع (لحماية البراكتس)</span></div>';
+        h += '<ul class="guide-ul">';
+        h += '<li><b>المأكولات الناشفة والمقرمشة:</b> المكسرات، اللب، الفشار، العيش المحمص، المقرمشات الناشفة، والثلج.</li>';
+        h += '<li><b>المأكولات اللازقة:</b> اللبان، التوفي، الكراميل، والحلويات المطاطية.</li>';
+        h += '<li><b>ممنوع العضّ المباشر بالأسنان الأمامية</b> على التفاح، الجزر، الذرة، أو السندوتشات الناشفة — <b>قطّع الأكل لقطع صغيرة</b> وامضغ على الضروس الخلفية.</li>';
+        h += '</ul></div>';
+
+        h += '<div class="guide-card ok-card">';
+        h += '<div class="guide-card-title"><span>🪥 روتين التنظيف اليومي</span></div>';
+        h += '<ul class="guide-ul">';
+        h += '<li><b>غسيل الأسنان بعد كل وجبة</b> (3 مرات يومياً) بفرشاة تقويم ناعمة مع تنظيف أعلى وأسفل البراكتس وعند خط اللثة بزاوية مائلة.</li>';
+        h += '<li>استخدام <b>فرشاة ما بين الأسنان (Interdental Brush)</b> وخيط التقويم (<b>Superfloss</b>) أو جهاز التنظيف المائي يومياً قبل النوم.</li>';
+        h += '<li><b>مضمضة بالفلورايد</b> يومياً لحماية مينا الأسنان ومنع ظهور أي بقع بيضاء حول البراكتس.</li>';
+        h += '</ul></div>';
+
+        h += '<div class="guide-card">';
+        h += '<div class="guide-card-title"><span>⚡ إرشادات سريعة للطوارئ والمتابعة</span></div>';
+        h += '<ul class="guide-ul">';
+        h += '<li><b>براكت وقعت:</b> لو لسه ماسكة في السلك ومش بتشكّك سيبها مكانها وكُل أكل طري وتواصل معانا لتثبيتها.</li>';
+        h += '<li><b>سلك بيشك:</b> غطّي طرفه بقطعة شمع تقويم فوراً ولا تحاول شدّه بيدك.</li>';
+        h += '<li><b>الالتزام بدورة الـ 28 يوم:</b> حضورك في ميعاد المتابعة الشهري بانتظام يمنع أي تأخير في موعد الفك.</li>';
+        h += '</ul></div>';
+      } else {
+        // ============================================================
+        // GUIDE 2: RETAINER GUIDE (دليل المثبّت بعد الفك)
+        // ============================================================
+        h += '<div class="guide-head-card">';
+        h += '<div class="guide-head-ico">😁👑</div>';
+        h += '<div class="guide-head-title">دليل العناية بالمثبّت (Retainer)</div>';
+        h += '<div class="guide-head-sub">المثبّت هو الضمان الحقيقي للحفاظ على ابتسامتك الجديدة ثابتة مدى الحياة.</div>';
+        h += '</div>';
+
+        h += '<div class="guide-card">';
+        h += '<div class="guide-card-title"><span>🕒 جدول لبس المثبّت الشفاف</span><span class="align-pct-pill">مهم جداً</span></div>';
+        h += '<div class="guide-schedule-grid">';
+        h += '<div class="guide-phase-box"><div class="guide-phase-big">أول 3 – 6 شهور</div><div class="guide-phase-sub">لبس متواصل 20–22 ساعة يومياً (يتشال وقت الأكل والتنظيف فقط)</div></div>';
+        h += '<div class="guide-phase-box"><div class="guide-phase-big">بعد استقرار الحالة</div><div class="guide-phase-sub">لبس يومياً وقت النوم فقط (كل ليلة) للحفاظ على النتيجة</div></div>';
+        h += '</div>';
+        h += '<div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;">• <b>لو عندك مثبّت ثابت خلف الأسنان (Fixed Retainer):</b> نظّف حواليه يومياً بالخيط والفرشاة، تجنّب العضّ المباشر على الأكل الناشف، وبلّغنا فوراً لو حسّيت إنه فك من أي سنة.</div>';
+        h += '</div>';
+
+        h += '<div class="guide-card ok-card">';
+        h += '<div class="guide-card-title"><span>🫧 طريقة التنظيف الصحيحة</span></div>';
+        h += '<ul class="guide-ul">';
+        h += '<li>اغسل المثبّت يومياً بـ <b>ماء بارد أو فاتر فقط</b> وفرشاة أسنان ناعمة بدون معجون خشن عشان ما يتخدش ولا يصفرّ.</li>';
+        h += '<li>استخدم <b>أقراص تنظيف القوالب (Cleaning Tablets)</b> مرة أو مرتين أسبوعياً لإزالة أي رواسب والحفاظ على شفافيته.</li>';
+        h += '<li>اغسل أسنانك كويس قبل ما تلبس المثبّت بعد أي وجبة.</li>';
+        h += '</ul></div>';
+
+        h += '<div class="guide-card warn-card">';
+        h += '<div class="guide-card-title"><span>⚠️ ممنوعات تحمي المثبّت من التلف والضياع</span></div>';
+        h += '<ul class="guide-ul">';
+        h += '<li><b>ممنوع المية السخنة أو المشروبات السخنة</b> (شاي / قهوة) وأنت لابسه — الحرارة بتغيّر مقاس البلاستيك وتبوّظ انطباقه.</li>';
+        h += '<li><b>ممنوع لفه في منديل أبداً!</b> أكبر سبب لضياع المثبّت هو نسيانه في منديل على الترابيزة — أول ما تشيله حطه في <b>العلبة بتاعته فوراً</b>.</li>';
+        h += '<li>ابعده عن الشمس والحرارة العالية (زي تابلوه العربية) وعن متناول الأطفال والحيوانات الأليفة.</li>';
+        h += '</ul></div>';
+
+        h += '<div class="guide-card">';
+        h += '<div class="guide-card-title"><span>📅 متابعة المثبّت (كل 3 شهور)</span></div>';
+        h += '<ul class="guide-ul">';
+        h += '<li>هات المثبّت معاك في كل زيارة متابعة عشان د. محمود يطمن على انطباقه وثبات الأسنان.</li>';
+        h += '<li><b>لو المثبّت ضاع، اتكسر، أو حسّيت إنه بقى ضيق فجأة:</b> تواصل معانا فوراً خلال <b>48 ساعة</b> عشان نعملك بديل قبل ما الأسنان تتحرك.</li>';
+        h += '</ul></div>';
+      }
+
+      // Action bar at bottom of guide
+      h += '<div class="guide-back-bar">';
+      if (!_isStandaloneGuideUrl) {
+        h += '<button class="cta-gold" onclick="closeBuiltInGuide()">← ' + (_activeSoloSlug ? 'العودة لصفحة العيادة' : 'العودة لقائمة العيادات والحجز') + '</button>';
+      } else {
+        h += '<a class="cta-gold" href="https://drmahmoudazmy.github.io/site.html">🏥 حجز ميعاد في العيادات ←</a>';
+      }
+      h += '</div>';
+
+      guideBox.innerHTML = h;
     }
 
     function escHtml_(s) {
@@ -991,18 +1277,7 @@
             LIVE_CLINICS[c.slug] = Object.assign({}, LIVE_CLINICS[c.slug] || {}, c);
           }
         });
-        if (data.afterBondingUrl) {
-          ['guideAfterBtn', 'footAfterBtn'].forEach(function(id) {
-            const el = document.getElementById(id);
-            if (el) el.href = data.afterBondingUrl;
-          });
-        }
-        if (data.retainerUrl) {
-          ['guideRetainerBtn', 'footRetainerBtn'].forEach(function(id) {
-            const el = document.getElementById(id);
-            if (el) el.href = data.retainerUrl;
-          });
-        }
+
         if (data.mainWhatsappUrl) {
           const sw = document.getElementById('socWa');
           if (sw) sw.href = data.mainWhatsappUrl;
@@ -1091,7 +1366,11 @@
 
     window.addEventListener('DOMContentLoaded', function() {
       _activeSoloSlug = detectSoloSlug_();
-      if (_activeSoloSlug) {
+      _activeGuideKey = detectGuideKey_();
+      if (_activeGuideKey) {
+        _isStandaloneGuideUrl = true;
+        renderGuideView_(_activeGuideKey);
+      } else if (_activeSoloSlug) {
         renderSoloClinicView_(_activeSoloSlug);
       } else {
         animateCounters_();
