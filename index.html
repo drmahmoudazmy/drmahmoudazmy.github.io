@@ -2270,7 +2270,7 @@
     }
 
     function getLocalCacheKey_(role) {
-      return 'ortho_app_cache_v82_' + String(role || 'esraa');
+      return 'ortho_app_cache_v83_' + String(role || 'esraa');
     }
 
     function saveLocalAppCache_(role, dataObj) {
@@ -2322,8 +2322,8 @@
 
     function logout() {
       localStorage.removeItem('ortho_app_auth');
-      localStorage.removeItem('ortho_app_cache_v82_doctor');
-      localStorage.removeItem('ortho_app_cache_v82_esraa');
+      localStorage.removeItem('ortho_app_cache_v83_doctor');
+      localStorage.removeItem('ortho_app_cache_v83_esraa');
       location.reload();
     }
 
@@ -5770,17 +5770,18 @@
       }
 
       if (isDebonded) {
+        const hasDebondVideo = (info.photos || []).length >= 2;
         homeCoreHtml += '<div class="vip-card-lux vip-debond-hero">';
         homeCoreHtml += '<div style="font-size:28px;margin-bottom:3px;">🎉✨🦷</div>';
         homeCoreHtml += '<div style="font-size:10.5px;letter-spacing:1.5px;color:#f3dc98;font-weight:800;direction:ltr;">SMILE TRANSFORMATION COMPLETE</div>';
         homeCoreHtml += '<div style="font-size:18px;font-weight:900;color:#ffffff;margin:4px 0;">ألف مبروك يا ' + esc(displayFirstName) + '!</div>';
-        homeCoreHtml += '<div style="font-size:12px;color:rgba(250,245,234,0.86);margin-bottom:11px;">أتممت رحلة التقويم بنجاح' + (info.treatmentMonth ? (' (' + info.treatmentMonth + ' شهر)') : '') + ' — ابتسامتك الجديدة جاهزة!</div>';
-        homeCoreHtml += '<div class="actions-row" style="margin-top:0;">';
-        homeCoreHtml += '<button class="btn vip-btn-gold btn-sm" onclick="openMilestoneStoryModal(\'debond\')">✨ كارت ستوري مبروك الفك</button>';
-        if ((info.photos || []).length >= 2) {
-          homeCoreHtml += '<button class="btn" style="background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(243,220,152,0.45);" ' + (isPreviewMode ? 'onclick="showToast(\'🎬 في الكارت الحقيقي بيصنع فيديو 6 ثواني بالصور الحقيقية!\')"' : 'onclick="openStoryVideoMakerModal(\'patient\', null)"') + '>🎬 فيديو رحلتك</button>';
+        homeCoreHtml += '<div style="font-size:12px;color:rgba(250,245,234,0.86);margin-bottom:' + (hasDebondVideo ? '11px' : '2px') + ';">أتممت رحلة التقويم بنجاح' + (info.treatmentMonth ? (' (' + info.treatmentMonth + ' شهر)') : '') + ' — ابتسامتك الجديدة جاهزة!</div>';
+        if (hasDebondVideo) {
+          homeCoreHtml += '<div class="actions-row" style="margin-top:0;">';
+          homeCoreHtml += '<button class="btn vip-btn-gold btn-sm" ' + (isPreviewMode ? 'onclick="showToast(\'🎬 في الكارت الحقيقي بيصنع فيديو 6 ثواني بالصور الحقيقية!\')"' : 'onclick="openStoryVideoMakerModal(\'patient\', null)"') + '>🎬 فيديو رحلتك</button>';
+          homeCoreHtml += '</div>';
         }
-        homeCoreHtml += '</div></div>';
+        homeCoreHtml += '</div>';
       }
 
       // بطاقة الميعاد القادم (زر رئيسي واحد بارز فقط بدون زحمة ألوان)
@@ -5793,8 +5794,7 @@
       }
       homeCoreHtml += '</div>';
       if (info.nextDateArabic) {
-        homeCoreHtml += '<div style="font-size:18px;font-weight:900;margin-bottom:4px;">' + esc(info.nextDateArabic) + (info.bookedTimeAr ? (' <span style="color:var(--vip-accent-txt);font-size:15px;">• 🕒 ' + esc(info.bookedTimeAr) + '</span>') : '') + '</div>';
-        homeCoreHtml += '<div style="font-size:12px;color:var(--vip-muted);font-weight:700;">' + (info.is30 ? '🔴 جلسة متخصصة — 30 دقيقة' : '🟢 جلسة متابعة — 15 دقيقة') + '</div>';
+        homeCoreHtml += '<div style="font-size:18px;font-weight:900;margin-bottom:2px;">' + esc(info.nextDateArabic) + (info.bookedTimeAr ? (' <span style="color:var(--vip-accent-txt);font-size:15px;">• 🕒 ' + esc(info.bookedTimeAr) + '</span>') : '') + '</div>';
       } else {
         homeCoreHtml += '<div style="font-size:12.5px;color:var(--vip-muted);font-weight:700;">اختار وأكّد أقرب ميعاد مناسب لحضرتك بضغطة واحدة.</div>';
       }
