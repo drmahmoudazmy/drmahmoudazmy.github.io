@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Dr.Mahmoud Azmy — Orthodontics Booking</title>
+  <meta name="theme-color" content="#070709" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070709;
+      --surface: #0e0d0b;
+      --card: rgba(20, 18, 15, 0.86);
+      --gold: #d4af37;
+      --gold-soft: #f3dc98;
+      --gold-dim: rgba(212, 175, 55, 0.24);
+      --blue-brand: #5ea3d9;
+      --text: #f7f3ea;
+      --muted: #a89f8d;
+      --border: rgba(212, 175, 55, 0.24);
+      --border-strong: rgba(212, 175, 55, 0.52);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 0%, #19150f 0%, #09090b 52%, #050507 100%);
+      color: var(--text);
+      font-family: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px 14px 36px;
+      position: relative;
+    }
+
+    .frame {
+      background: linear-gradient(168deg, rgba(22, 19, 15, 0.92) 0%, rgba(11, 10, 9, 0.96) 55%, rgba(16, 13, 10, 0.94) 100%);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 18px 14px 20px;
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(243, 220, 152, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .frame::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      background: radial-gradient(circle at 50% 0%, rgba(94, 163, 217, 0.12) 0%, rgba(212, 175, 55, 0.08) 28%, transparent 62%);
+      pointer-events: none;
+    }
+
+    .content-layer {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Header Pill */
+    .top-pill-wrap {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.06));
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      color: var(--gold-soft);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Brand Logo — Transparent & Blended seamlessly into Obsidian Background */
+    .brand-hero {
+      text-align: center;
+      margin: 4px auto 8px;
+      position: relative;
+    }
+    .brand-logo-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 92px;
+      margin: 0 auto 4px;
+      position: relative;
+    }
+    .brand-logo-canvas,
+    .brand-logo-img {
+      max-width: 270px;
+      width: 78%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      filter: drop-shadow(0 8px 22px rgba(94, 163, 217, 0.18));
+    }
+    .brand-logo-img {
+      mix-blend-mode: lighten;
+    }
+    .brand-cred {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.5;
+    }
+    .brand-cred b {
+      color: var(--gold-soft);
+      font-weight: 800;
+    }
+
+    /* Clean Golden Smile Visual Stage (No technical title text) */
+    .align-stage {
+      margin: 12px 0 14px;
+      border-radius: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(212, 175, 55, 0.11) 0%, rgba(12, 11, 10, 0.92) 72%);
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      padding: 8px 10px 10px;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+    #alignCanvas {
+      width: 100%;
+      height: 152px;
+      display: block;
+      border-radius: 14px;
+      touch-action: pan-y;
+    }
+    .align-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 0 2px;
+    }
+    .align-pct-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      color: var(--gold-soft);
+      font-size: 11px;
+      font-weight: 900;
+      direction: ltr;
+      white-space: nowrap;
+    }
+    .align-range {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.25), rgba(212, 175, 55, 0.85));
+      outline: none;
+    }
+    .align-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff7db, #d4af37);
+      border: 2px solid #0b0a09;
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.75);
+      cursor: pointer;
+    }
+    .align-replay-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--gold-soft);
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .align-replay-btn:active { transform: scale(0.92); }
+
+    /* Animated KPI Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 14px;
+      padding: 9px 4px;
+      text-align: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    }
+    .stat-num {
+      font-size: 16px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #fff4d2, #d4af37);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+    }
+    .stat-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    /* Clean 3-Tab Segmented Navigation */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 15px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 11px;
+      padding: 9px 4px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      box-shadow: 0 6px 16px rgba(212, 175, 55, 0.34);
+    }
+
+    .tab-pane { display: none; animation: fadeIn 0.22s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-hint {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0 0 11px;
+      opacity: 0.92;
+    }
+
+    /* Clinic Groups & Tactile Buttons */
+    .area-group {
+      background: rgba(255, 255, 255, 0.024);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 18px;
+      padding: 10px 10px 11px;
+      margin-bottom: 10px;
+    }
+    .area-label {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--gold-soft);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 3px;
+    }
+    .area-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .clinic-btn {
+      width: 100%;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      background: linear-gradient(160deg, #1b1814 0%, #100e0c 100%);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: right;
+      box-shadow:
+        0 6px 0 rgba(7, 6, 5, 0.9),
+        0 10px 18px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(243, 220, 152, 0.14);
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.12s ease;
+    }
+    .clinic-btn:hover {
+      border-color: rgba(212, 175, 55, 0.65);
+    }
+    .clinic-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(7, 6, 5, 0.9), 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+    .clinic-meta-col {
+      min-width: 0;
+      flex: 1;
+    }
+    .clinic-area-inline {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--gold-soft);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+    .clinic-name-txt {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    .arrow-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      font-size: 13px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(212, 175, 55, 0.35);
+    }
+    .single-row { margin-bottom: 9px; }
+
+    /* Dedicated Single-Clinic Page Box (?c=slug) */
+    .solo-clinic-card {
+      background: linear-gradient(160deg, rgba(28, 24, 17, 0.95), rgba(13, 11, 9, 0.98));
+      border: 1.5px solid rgba(212, 175, 55, 0.48);
+      border-radius: 20px;
+      padding: 16px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+    }
+    .solo-head {
+      text-align: center;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed rgba(212, 175, 55, 0.28);
+    }
+    .solo-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .solo-area {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-soft);
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+    .book-option-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
+      text-decoration: none;
+      margin-bottom: 9px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .book-option-btn:active { transform: scale(0.98); }
+    .book-opt-primary {
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      box-shadow: 0 8px 20px rgba(212, 175, 55, 0.32);
+    }
+    .book-opt-secondary {
+      background: linear-gradient(160deg, #1f1b15, #12100d);
+      color: #ffffff;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+    .book-opt-title { font-size: 13.5px; font-weight: 900; line-height: 1.3; }
+    .book-opt-sub { font-size: 11px; font-weight: 700; opacity: 0.84; margin-top: 2px; }
+    .book-opt-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .book-opt-primary .book-opt-badge { background: rgba(18, 15, 8, 0.14); color: #120f08; }
+    .book-opt-secondary .book-opt-badge { background: rgba(212, 175, 55, 0.18); color: var(--gold-soft); }
+
+    /* Services & Guides Cards */
+    .lux-card {
+      background: linear-gradient(160deg, rgba(28, 24, 18, 0.9), rgba(14, 12, 10, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 18px;
+      padding: 15px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+    }
+    .lux-card-title {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: var(--gold-soft);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .lux-card-sub {
+      font-size: 12px;
+      color: #d6cebe;
+      line-height: 1.6;
+      margin-bottom: 11px;
+    }
+    .cta-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.32);
+    }
+    .cta-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.36);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .cta-wa {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: none;
+      background: #25d366;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 900;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    /* Footer Guides & Social Icons */
+    .footer-guides {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(212, 175, 55, 0.24);
+    }
+    .social-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .social-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      background: rgba(212, 175, 55, 0.08);
+      color: var(--gold-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .social-btn:hover {
+      background: rgba(212, 175, 55, 0.22);
+      transform: translateY(-2px);
+    }
+    .footer-sign {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+    }
+
+    /* Booking Bottom Sheet Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 99;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(165deg, #181511, #0d0c0a);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 22px;
+      padding: 18px 16px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+    }
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--gold-soft);
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .modal-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 420px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .stat-num { font-size: 14.5px; }
+      .tab-btn { font-size: 11px; padding: 8px 3px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="frame">
+      <div class="content-layer">
+
+        <!-- 1) Top Pill -->
+        <div class="top-pill-wrap">
+          <div class="top-pill" id="topHeroPill">حجز ميعاد تقويم الأسنان • Orthodontic Booking</div>
+        </div>
+
+        <!-- 2) Original Brand Logo (Blended Transparently) -->
+        <div class="brand-hero">
+          <div class="brand-logo-wrap" id="brandLogoWrap">
+            <img
+              id="brandLogoImg"
+              class="brand-logo-img"
+              src="logo-full.png"
+              onerror="if(this.src.indexOf('github.io')===-1){this.crossOrigin='anonymous';this.src='https://drmahmoudazmy.github.io/logo-full.png';}"
+              alt="Dr. Mahmoud Azmy — Orthodontist"
+            />
+          </div>
+          <div class="brand-cred">
+            <span><b>زمالة الكلية الملكية للجراحين</b> بريطانيا - إدنبرة • <b>RCSED</b></span>
+          </div>
+        </div>
+
+        <!-- 3) Clean Interactive Golden Smile Canvas (No label above it) -->
+        <div class="align-stage">
+          <canvas id="alignCanvas"></canvas>
+          <div class="align-controls">
+            <span class="align-pct-pill" id="alignPctLbl">100%</span>
+            <input id="alignRange" class="align-range" type="range" min="0" max="100" value="0" aria-label="درجة انتظام الابتسامة" />
+            <button class="align-replay-btn" id="alignReplayBtn" title="إعادة الحركة" onclick="replayAlignment()">↻</button>
+          </div>
+        </div>
+
+        <!-- 4A) DEDICATED SINGLE-CLINIC MODE (?c=bendary / ?c=perla / etc.) -->
+        <div id="soloClinicContainer" class="hidden"></div>
+
+        <!-- 4B) FULL MULTI-CLINIC SITE MODE (Default) -->
+        <div id="fullSiteContainer">
+          <!-- Animated Credentials & Metrics -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-num" data-count="9">9</div>
+              <div class="stat-lbl">فروع القاهرة والجيزة</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num" data-count="28">28</div>
+              <div class="stat-lbl">يوم دورة المتابعة</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">RCSED</div>
+              <div class="stat-lbl">إدنبرة — بريطانيا</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">VIP</div>
+              <div class="stat-lbl">كارت متابعة رقمي</div>
+            </div>
+          </div>
+
+          <!-- Clean 3-Tab Navigation -->
+          <div class="tabs-bar" role="tablist">
+            <button class="tab-btn active" id="tabBtn_clinics" onclick="switchSiteTab('clinics')">🏥 الفروع والحجز</button>
+            <button class="tab-btn" id="tabBtn_aligners" onclick="switchSiteTab('aligners')">✨ الألاينر</button>
+            <button class="tab-btn" id="tabBtn_guides" onclick="switchSiteTab('guides')">📚 الأدلة و VIP</button>
+          </div>
+
+          <!-- TAB 1: 9 Clinics Grouped by Area -->
+          <div class="tab-pane active" id="pane_clinics">
+            <div class="section-hint">اختر المنطقة والعيادة الأقرب لك • Select Clinic</div>
+
+            <!-- المنيل -->
+            <div class="area-group">
+              <div class="area-label"><span class="area-dot"></span><span>المنيل</span></div>
+              <div class="grid-2">
+                <button class="clinic-btn" onclick="openClinicSheet('bendary')">
+                  <div class="clinic-meta-col"><div class="clinic-name-txt">Bendary Dental Clinic</div></div>
+                  <span class="arrow-badge">←</span>
+                </button>
+                <button class="clinic-btn" onclick="openClinicSheet('sdc')">
+                  <div class="clinic-meta-col"><div class="clinic-name-txt">سرور • SDC</div></div>
+                  <span class="arrow-badge">←</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- التجمع الخامس -->
+            <div class="area-group">
+              <div class="area-label"><span class="area-dot"></span><span>التجمع الخامس</span></div>
+              <div class="grid-2">
+                <button class="clinic-btn" onclick="openClinicSheet('perla')">
+                  <div class="clinic-meta-col"><div class="clinic-name-txt">Perla Dental Clinic</div></div>
+                  <span class="arrow-badge">←</span>
+                </button>
+                <button class="clinic-btn" onclick="openClinicSheet('eldawaa')">
+                  <div class="clinic-meta-col"><div class="clinic-name-txt">Dar Eldawaa</div></div>
+                  <span class="arrow-badge">←</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- الشيخ زايد + المقطم -->
+            <div class="grid-2 single-row">
+              <button class="clinic-btn" onclick="openClinicSheet('eterna')">
+                <div class="clinic-meta-col">
+                  <div class="clinic-area-inline"><span class="area-dot"></span><span>الشيخ زايد</span></div>
+                  <div class="clinic-name-txt">Eterna Dental Clinic</div>
+                </div>
+                <span class="arrow-badge">←</span>
+              </button>
+              <button class="clinic-btn" onclick="openClinicSheet('smile')">
+                <div class="clinic-meta-col">
+                  <div class="clinic-area-inline"><span class="area-dot"></span><span>المقطم</span></div>
+                  <div class="clinic-name-txt">Dr. Smile</div>
+                </div>
+                <span class="arrow-badge">←</span>
+              </button>
+            </div>
+
+            <!-- مدينة نصر + حدائق أكتوبر -->
+            <div class="grid-2 single-row">
+              <button class="clinic-btn" onclick="openClinicSheet('alaa')">
+                <div class="clinic-meta-col">
+                  <div class="clinic-area-inline"><span class="area-dot"></span><span>مدينة نصر</span></div>
+                  <div class="clinic-name-txt">Alaa Eldin Dental Clinic</div>
+                </div>
+                <span class="arrow-badge">←</span>
+              </button>
+              <button class="clinic-btn" onclick="openClinicSheet('paradise')">
+                <div class="clinic-meta-col">
+                  <div class="clinic-area-inline"><span class="area-dot"></span><span>حدائق أكتوبر</span></div>
+                  <div class="clinic-name-txt">Paradise Dental Clinic</div>
+                </div>
+                <span class="arrow-badge">←</span>
+              </button>
+            </div>
+
+            <!-- كرداسة -->
+            <div class="single-row">
+              <button class="clinic-btn" onclick="openClinicSheet('kerdasa')">
+                <div class="clinic-meta-col">
+                  <div class="clinic-area-inline"><span class="area-dot"></span><span>كرداسة</span></div>
+                  <div class="clinic-name-txt">Kerdasa Dental Clinic</div>
+                </div>
+                <span class="arrow-badge">←</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 2: Clear Aligners & Services -->
+          <div class="tab-pane" id="pane_aligners">
+            <div class="lux-card">
+              <div class="lux-card-title">
+                <span>✨ التقييم الرقمي المجاني للألاينر</span>
+                <span class="align-pct-pill">48-72 ساعة</span>
+              </div>
+              <div class="lux-card-sub">
+                عايز تعرف هل حالتك مناسبة للتقويم الشفاف (Clear Aligners) والمدة التقديرية قبل ما تزور العيادة؟ ارفع ملف الأشعة (Ortho File) أو اطلب روشتة أشعة معتمدة، ود. محمود عزمي هيراجع حالتك شخصياً ويبعتلك تقرير مفصّل مجاناً.
+              </div>
+              <a class="cta-gold" href="https://drmahmoudazmy.github.io/aligners.html" target="_blank" rel="noopener noreferrer">
+                ✨ ابدأ تقييم التقويم الشفاف المجاني ←
+              </a>
+            </div>
+
+            <div class="lux-card">
+              <div class="lux-card-title"><span>🦷 التقويم الثابت والمتابعة الذكية</span></div>
+              <div class="lux-card-sub">
+                متابعة دقيقة كل <b>28 يوم</b> بأحدث بروتوكولات التقويم المعدني والسيراميك وتوجيه النمو للأطفال، مع كارت متابعة شخصي رقمي (VIP Pass) مجاناً لكل مريض.
+              </div>
+              <button class="cta-outline" onclick="switchSiteTab('clinics')">📅 اختر أقرب فرع لحجز الكشف</button>
+            </div>
+          </div>
+
+          <!-- TAB 3: Patient Guides & VIP Pass Demo -->
+          <div class="tab-pane" id="pane_guides">
+            <div class="lux-card">
+              <div class="lux-card-title"><span>🌟 كارت المريض الشخصي (VIP Pass)</span></div>
+              <div class="lux-card-sub">
+                كل مريض معانا بياخد كارت رقمي خاص بيه يتابع منه ميعاده، عدّاد الفك، ألوان الأستك، صور قبل وبعد، وخط الطوارئ السريع. جرّب المعاينة الحية بنفسك:
+              </div>
+              <a class="cta-gold" href="https://drmahmoudazmy.github.io/?demo=1" target="_blank" rel="noopener noreferrer">
+                👁️ جرّب كارت المريض VIP الآن ✨
+              </a>
+            </div>
+
+            <div class="lux-card">
+              <div class="lux-card-title"><span>📚 أدلة العناية بالتقويم • Patient Guides</span></div>
+              <div class="lux-card-sub">
+                دليل شامل للأكل المسموح والممنوع، طرق التنظيف اليومي، والعناية بالمثبّت بعد فك التقويم للحفاظ على ابتسامتك مدى الحياة.
+              </div>
+              <div class="btn-row-2">
+                <a class="cta-outline" id="guideAfterBtn" href="https://sites.google.com/view/drmahmoudazmy/after-bonding" target="_blank" rel="noopener noreferrer">🦷 تعليمات ما بعد التركيب</a>
+                <a class="cta-outline" id="guideRetainerBtn" href="https://sites.google.com/view/drmahmoudazmy/retainer" target="_blank" rel="noopener noreferrer">😁 دليل المثبّت (Retainer)</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Footer Guides & Social Links -->
+        <div class="footer-guides">
+          <div class="btn-row-2">
+            <a class="cta-outline" id="footAfterBtn" href="https://sites.google.com/view/drmahmoudazmy/after-bonding" target="_blank" rel="noopener noreferrer">تعليمات ما بعد التركيب</a>
+            <a class="cta-outline" id="footRetainerBtn" href="https://sites.google.com/view/drmahmoudazmy/retainer" target="_blank" rel="noopener noreferrer">دليل المثبّت (Retainer)</a>
+          </div>
+
+          <div class="social-row">
+            <a class="social-btn" id="socWa" href="https://drmahmoudazmy.github.io/aligners.html" target="_blank" rel="noopener noreferrer" title="واتساب">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+            </a>
+            <a class="social-btn" href="https://www.instagram.com/drmahmoudazmy" target="_blank" rel="noopener noreferrer" title="Instagram">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            </a>
+            <a class="social-btn" href="https://www.facebook.com/drmahmoudazmy" target="_blank" rel="noopener noreferrer" title="Facebook">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+            </a>
+          </div>
+
+          <div class="footer-sign">Dr.Mahmoud Azmy • Orthodontics Specialist • RCSED</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Clinic Booking Bottom Sheet -->
+  <div class="modal-bg" id="clinicModal" onclick="if(event.target===this) closeClinicSheet()">
+    <div class="modal-sheet" id="clinicModalBody"></div>
+  </div>
+
+  <script>
+    const SITE_API_URL = 'https://script.google.com/macros/s/AKfycbzGWouU1eqY-j6ij68GRZnimMC-FDMz1hKT-9tp_OriPYherAzwOCeSemWgDGKVoxGL/exec';
+
+    const FALLBACK_CLINICS = {
+      bendary:  { slug: 'bendary',  name: 'Bendary Dental Clinic',    area: 'المنيل',         bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/bendary',  calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      sdc:      { slug: 'sdc',      name: 'سرور لطب الأسنان • SDC',  area: 'المنيل',         bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/sdc',      calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      perla:    { slug: 'perla',    name: 'Perla Dental Clinic',      area: 'التجمع الخامس',  bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/perla',    calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      eldawaa:  { slug: 'eldawaa',  name: 'Dar Eldawaa',              area: 'التجمع الخامس',  bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/eldawaa',  calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      eterna:   { slug: 'eterna',   name: 'Eterna Dental Clinic',     area: 'الشيخ زايد',     bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/eterna',   calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      smile:    { slug: 'smile',    name: 'Dr. Smile',                area: 'المقطم',         bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/smile',    calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      alaa:     { slug: 'alaa',     name: 'Alaa Eldin Dental Clinic', area: 'مدينة نصر',      bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/alaa',     calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      paradise: { slug: 'paradise', name: 'Paradise Dental Clinic',   area: 'حدائق أكتوبر',   bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/paradise', calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' },
+      kerdasa:  { slug: 'kerdasa',  name: 'Kerdasa Dental Clinic',    area: 'كرداسة',         bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/kerdasa',  calFollowUrl: '', calNewUrl: '', mapsUrl: '', reviewUrl: '', secretaryWa: '' }
+    };
+
+    const LIVE_CLINICS = Object.assign({}, FALLBACK_CLINICS);
+    let _activeSoloSlug = '';
+    let _liveDataLoaded = false;
+
+    function detectSoloSlug_() {
+      const params = new URLSearchParams(window.location.search);
+      let raw = (params.get('c') || params.get('clinic') || (window.location.hash || '').replace(/^#/, '') || '').trim().toLowerCase();
+      if (!raw) return '';
+      if (FALLBACK_CLINICS[raw]) return raw;
+      return '';
+    }
+
+    function escHtml_(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Dedicated Single-Clinic View (?c=bendary, ?c=perla, etc.) — Zero distraction from other clinics!
+    function renderSoloClinicView_(slug) {
+      const c = LIVE_CLINICS[slug] || FALLBACK_CLINICS[slug];
+      if (!c) return;
+      document.title = c.name + ' — Dr.Mahmoud Azmy Orthodontics';
+      const pill = document.getElementById('topHeroPill');
+      if (pill) pill.textContent = 'حجز مواعيد التقويم • ' + c.name;
+
+      const fullBox = document.getElementById('fullSiteContainer');
+      const soloBox = document.getElementById('soloClinicContainer');
+      if (fullBox) fullBox.classList.add('hidden');
+      if (!soloBox) return;
+      soloBox.classList.remove('hidden');
+
+      const followUrl = c.calFollowUrl || c.bookingUrl;
+      const newUrl = c.calNewUrl || c.bookingUrl;
+      const hasDistinctNew = Boolean(c.calNewUrl && c.calNewUrl !== c.calFollowUrl);
+
+      let h = '<div class="solo-clinic-card">';
+      h += '<div class="solo-head">';
+      h += '<div class="solo-title">🏥 ' + escHtml_(c.name) + '</div>';
+      h += '<div class="solo-area"><span>📍</span><span>' + escHtml_(c.area) + '</span></div>';
+      h += '</div>';
+
+      if (!_liveDataLoaded && !c.calFollowUrl) {
+        h += '<div style="text-align:center;font-size:11px;color:#f3dc98;margin-bottom:9px;font-weight:700;">⏳ جاري تحميل أحدث مواعيد Cal.com المباشرة...</div>';
+      }
+
+      if (followUrl) {
+        h += '<a class="book-option-btn book-opt-primary" href="' + escHtml_(followUrl) + '" target="_blank" rel="noopener noreferrer">';
+        h += '<div><div class="book-opt-title">🟢 متابعة التقويم الشهرية</div><div class="book-opt-sub">اختر الميعاد المناسب وأكّد حجزك فوراً</div></div>';
+        h += '<span class="book-opt-badge">15 دقيقة ←</span>';
+        h += '</a>';
+      }
+
+      if (hasDistinctNew || newUrl) {
+        h += '<a class="book-option-btn book-opt-secondary" href="' + escHtml_(newUrl) + '" target="_blank" rel="noopener noreferrer">';
+        h += '<div><div class="book-opt-title">🔴 كشف جديد / تركيب أو فك تقويم</div><div class="book-opt-sub">حالات التركيب، الفك، أو استشارة تقويم لأول مرة</div></div>';
+        h += '<span class="book-opt-badge">30 دقيقة ←</span>';
+        h += '</a>';
+      }
+
+      if (c.mapsUrl || c.secretaryWa) {
+        h += '<div class="btn-row-2" style="margin-top:4px;">';
+        if (c.mapsUrl) {
+          h += '<a class="cta-outline" href="' + escHtml_(c.mapsUrl) + '" target="_blank" rel="noopener noreferrer">📍 لوكيشن العيادة</a>';
+        }
+        if (c.secretaryWa) {
+          const waMsg = encodeURIComponent('أهلاً 👋 حابب أستفسر عن مواعيد تقويم د. محمود عزمي في عيادة ' + c.name);
+          h += '<a class="cta-wa" href="https://wa.me/' + escHtml_(c.secretaryWa) + '?text=' + waMsg + '" target="_blank" rel="noopener noreferrer">📲 واتساب العيادة</a>';
+        }
+        h += '</div>';
+      }
+
+      if (c.reviewUrl && c.reviewUrl !== c.mapsUrl) {
+        h += '<a class="cta-outline" style="margin-top:8px;border-color:rgba(212,175,55,0.45);color:#f3dc98;" href="' + escHtml_(c.reviewUrl) + '" target="_blank" rel="noopener noreferrer">⭐ قيّم تجربتك في العيادة على Google Maps</a>';
+      }
+
+      h += '</div>';
+
+      // Mini Credentials Strip (Single-Clinic Safe — no mention of other branches)
+      h += '<div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">';
+      h += '<div class="stat-card"><div class="stat-num">28</div><div class="stat-lbl">يوم دورة المتابعة</div></div>';
+      h += '<div class="stat-card"><div class="stat-num">RCSED</div><div class="stat-lbl">إدنبرة — بريطانيا</div></div>';
+      h += '<div class="stat-card"><div class="stat-num">VIP</div><div class="stat-lbl">كارت متابعة رقمي</div></div>';
+      h += '</div>';
+
+      // Clear Aligners Digital Evaluation CTA
+      h += '<div class="lux-card" style="padding:13px 14px;">';
+      h += '<div class="lux-card-title" style="font-size:13.5px;"><span>✨ مهتم بالتقويم الشفاف (Clear Aligners)؟</span></div>';
+      h += '<div class="lux-card-sub" style="margin-bottom:9px;font-size:11.5px;">ارفع ملف الأشعة واحصل على تقييم رقمي مجاني من د. محمود عزمي خلال 48–72 ساعة.</div>';
+      h += '<a class="cta-outline" style="border-color:rgba(212,175,55,0.5);color:#f3dc98;" href="https://drmahmoudazmy.github.io/aligners.html" target="_blank" rel="noopener noreferrer">✨ ابدأ تقييم الألاينر المجاني ←</a>';
+      h += '</div>';
+
+      soloBox.innerHTML = h;
+    }
+
+    // 1) Make Original Logo 100% Transparent
+    function initTransparentLogo_() {
+      const img = document.getElementById('brandLogoImg');
+      if (!img) return;
+      function processImg() {
+        try {
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
+          if (!w || !h) return;
+          const cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          const ctx = cv.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const id = ctx.getImageData(0, 0, w, h);
+          const d = id.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const mx = Math.max(r, g, b);
+            if (mx < 22) {
+              d[i + 3] = 0;
+            } else if (mx < 52) {
+              d[i + 3] = Math.round(((mx - 22) / 30) * 255);
+            }
+          }
+          ctx.putImageData(id, 0, 0);
+          cv.className = 'brand-logo-canvas';
+          img.style.display = 'none';
+          const wrap = document.getElementById('brandLogoWrap');
+          if (wrap) wrap.appendChild(cv);
+        } catch (e) {}
+      }
+      if (img.complete && img.naturalWidth > 0) processImg();
+      else img.addEventListener('load', processImg);
+    }
+
+    // 2) Live Fetch from Apps Script (getPublicSiteData)
+    function loadLiveSiteData_() {
+      fetch(SITE_API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getPublicSiteData', args: [] })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        _liveDataLoaded = true;
+        if (!res || !res.ok || !res.result) {
+          if (_activeSoloSlug) renderSoloClinicView_(_activeSoloSlug);
+          return;
+        }
+        const data = res.result;
+        (data.clinics || []).forEach(function(c) {
+          if (c && c.slug) {
+            LIVE_CLINICS[c.slug] = Object.assign({}, LIVE_CLINICS[c.slug] || {}, c);
+          }
+        });
+        if (data.afterBondingUrl) {
+          ['guideAfterBtn', 'footAfterBtn'].forEach(function(id) {
+            const el = document.getElementById(id);
+            if (el) el.href = data.afterBondingUrl;
+          });
+        }
+        if (data.retainerUrl) {
+          ['guideRetainerBtn', 'footRetainerBtn'].forEach(function(id) {
+            const el = document.getElementById(id);
+            if (el) el.href = data.retainerUrl;
+          });
+        }
+        if (data.mainWhatsappUrl) {
+          const sw = document.getElementById('socWa');
+          if (sw) sw.href = data.mainWhatsappUrl;
+        }
+        if (_activeSoloSlug) {
+          renderSoloClinicView_(_activeSoloSlug);
+        }
+      })
+      .catch(function() {
+        _liveDataLoaded = true;
+        if (_activeSoloSlug) renderSoloClinicView_(_activeSoloSlug);
+      });
+    }
+
+    // 3) Tab Switching
+    function switchSiteTab(tabId) {
+      ['clinics', 'aligners', 'guides'].forEach(function(k) {
+        const btn = document.getElementById('tabBtn_' + k);
+        const pane = document.getElementById('pane_' + k);
+        if (btn) btn.classList.toggle('active', k === tabId);
+        if (pane) pane.classList.toggle('active', k === tabId);
+      });
+    }
+
+    // 4) Clinic Booking Bottom Sheet (on main multi-clinic page)
+    function openClinicSheet(slug) {
+      const c = LIVE_CLINICS[slug] || FALLBACK_CLINICS[slug];
+      if (!c) return;
+      const followLink = c.calFollowUrl || c.bookingUrl;
+      const newLink = c.calNewUrl || c.bookingUrl;
+      const soloUrl = 'https://drmahmoudazmy.github.io/site.html?c=' + encodeURIComponent(slug);
+
+      let h = '<div class="modal-head">';
+      h += '<div><div style="font-size:15.5px;font-weight:900;color:#f3dc98;">🏥 ' + escHtml_(c.name) + '</div>';
+      h += '<div style="font-size:11.5px;color:#a89f8d;font-weight:700;">📍 ' + escHtml_(c.area) + '</div></div>';
+      h += '<button class="modal-close" onclick="closeClinicSheet()">✕</button></div>';
+
+      h += '<div class="modal-stack">';
+      if (followLink) {
+        h += '<a class="cta-gold" href="' + escHtml_(followLink) + '" target="_blank" rel="noopener noreferrer">🟢 حجز متابعة تقويم (15 دقيقة) ←</a>';
+      }
+      if (newLink && newLink !== followLink) {
+        h += '<a class="cta-outline" style="border-color:rgba(212,175,55,0.55);color:#f3dc98;" href="' + escHtml_(newLink) + '" target="_blank" rel="noopener noreferrer">🔴 كشف جديد / تركيب أو فك (30 دقيقة) ←</a>';
+      } else if (c.bookingUrl) {
+        h += '<a class="cta-outline" href="' + escHtml_(c.bookingUrl) + '" target="_blank" rel="noopener noreferrer">📅 فتح صفحة حجز العيادة ←</a>';
+      }
+      if (c.mapsUrl || c.secretaryWa) {
+        h += '<div class="btn-row-2">';
+        if (c.mapsUrl) {
+          h += '<a class="cta-outline" href="' + escHtml_(c.mapsUrl) + '" target="_blank" rel="noopener noreferrer">📍 لوكيشن الخريطة</a>';
+        }
+        if (c.secretaryWa) {
+          const waMsg = encodeURIComponent('أهلاً 👋 حابب أستفسر عن مواعيد تقويم د. محمود عزمي في عيادة ' + c.name);
+          h += '<a class="cta-wa" href="https://wa.me/' + escHtml_(c.secretaryWa) + '?text=' + waMsg + '" target="_blank" rel="noopener noreferrer">📲 واتساب العيادة</a>';
+        }
+        h += '</div>';
+      }
+      h += '<a style="text-align:center;font-size:11px;color:#a89f8d;text-decoration:underline;margin-top:2px;" href="' + escHtml_(soloUrl) + '">🔗 فتح الصفحة المستقلة لهذه العيادة</a>';
+      h += '</div>';
+
+      document.getElementById('clinicModalBody').innerHTML = h;
+      document.getElementById('clinicModal').classList.add('open');
+    }
+
+    function closeClinicSheet() {
+      document.getElementById('clinicModal').classList.remove('open');
+    }
+
+    // 5) Golden Smile Interactive Particle Canvas (10 Harmonious Teeth + 320 Pearl/Gold Particles + Golden Archwire)
+    let _alignTarget = 1;
+    let _alignVal = 0;
+    let _alignAuto = true;
+    let _alignParticles = [];
+    let _alignPointer = { x: -999, y: -999, active: false };
+
+    function initAlignmentCanvas_() {
+      const cv = document.getElementById('alignCanvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function buildParticles(W, H) {
+        _alignParticles = [];
+        const cx = W / 2;
+        const cy = H * 0.52;
+        const archW = Math.min(W * 0.84, 390);
+        const toothCount = 10;
+        const widths = [0.76, 0.84, 0.92, 0.92, 1.06, 1.06, 0.92, 0.92, 0.84, 0.76];
+        const sumW = widths.reduce(function(a, b) { return a + b; }, 0);
+        let acc = -archW / 2;
+
+        for (let t = 0; t < toothCount; t++) {
+          const tw = (widths[t] / sumW) * archW;
+          const txCenter = cx + acc + tw / 2;
+          const normX = (txCenter - cx) / (archW / 2);
+          const smileDrop = Math.pow(normX, 2) * -18;
+          const th = (t === 4 || t === 5 ? 44 : (t === 3 || t === 6 ? 39 : 34));
+          const tyCenter = cy + smileDrop;
+
+          const crowdX = (Math.sin(t * 2.7 + 1.1) * 18) + (t % 2 === 0 ? -7 : 7);
+          const crowdY = Math.cos(t * 3.1 + 0.5) * 26;
+          const crowdRot = Math.sin(t * 4.3) * 0.45;
+
+          const perTooth = 32;
+          for (let p = 0; p < perTooth; p++) {
+            const ang = (p / perTooth) * Math.PI * 2;
+            const rx = (tw * 0.41);
+            const ry = (th * 0.47);
+            const isBracket = (p % 11 === 0);
+            const lx = isBracket ? ((p % 2 === 0 ? -3 : 3)) : (Math.cos(ang) * rx * (0.86 + (p % 3) * 0.06));
+            const ly = isBracket ? 0 : (Math.sin(ang) * ry * (0.88 + (p % 2) * 0.08));
+
+            const gx = txCenter + lx;
+            const gy = tyCenter + ly;
+            const sx = txCenter + crowdX + (lx * Math.cos(crowdRot) - ly * Math.sin(crowdRot)) * 1.15;
+            const sy = tyCenter + crowdY + (lx * Math.sin(crowdRot) + ly * Math.cos(crowdRot)) * 1.15;
+
+            _alignParticles.push({
+              sx: sx, sy: sy,
+              gx: gx, gy: gy,
+              x: sx, y: sy,
+              size: isBracket ? 2.6 : (1.35 + (p % 3) * 0.45),
+              gold: isBracket || (p % 5 === 0),
+              phase: p * 0.4 + t
+            });
+          }
+          acc += tw;
+        }
+      }
+
+      function resize() {
+        const rect = cv.getBoundingClientRect();
+        const W = Math.max(280, Math.round(rect.width));
+        const H = 152;
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildParticles(W, H);
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      cv.addEventListener('pointermove', function(e) {
+        const r = cv.getBoundingClientRect();
+        _alignPointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
+      });
+      cv.addEventListener('pointerleave', function() { _alignPointer.active = false; });
+
+      const rangeEl = document.getElementById('alignRange');
+      const pctEl = document.getElementById('alignPctLbl');
+      if (rangeEl) {
+        rangeEl.addEventListener('input', function() {
+          _alignAuto = false;
+          _alignTarget = Number(this.value) / 100;
+        });
+      }
+
+      let frameTick = 0;
+      function draw() {
+        frameTick += 0.025;
+        const W = cv.width / dpr;
+        const H = cv.height / dpr;
+
+        if (_alignAuto) {
+          _alignVal += (1 - _alignVal) * 0.032;
+          if (_alignVal > 0.996) { _alignVal = 1; _alignAuto = false; }
+        } else {
+          _alignVal += (_alignTarget - _alignVal) * 0.14;
+        }
+
+        const pctInt = Math.round(_alignVal * 100);
+        if (pctEl) pctEl.textContent = pctInt + '%';
+        if (rangeEl && _alignAuto) rangeEl.value = pctInt;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const glow = ctx.createRadialGradient(W / 2, H * 0.5, 12, W / 2, H * 0.5, W * 0.45);
+        glow.addColorStop(0, 'rgba(212, 175, 55, ' + (0.06 + _alignVal * 0.14) + ')');
+        glow.addColorStop(0.55, 'rgba(94, 163, 217, ' + (0.04 + _alignVal * 0.05) + ')');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        if (_alignVal > 0.25) {
+          const wireAlpha = Math.min(0.9, (_alignVal - 0.25) / 0.75);
+          const archW = Math.min(W * 0.86, 404);
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - archW / 2, H * 0.52 - 18);
+          ctx.quadraticCurveTo(W / 2, H * 0.52 + 12, W / 2 + archW / 2, H * 0.52 - 18);
+          const wireGrad = ctx.createLinearGradient(W / 2 - archW / 2, 0, W / 2 + archW / 2, 0);
+          wireGrad.addColorStop(0, 'rgba(212, 175, 55, 0)');
+          wireGrad.addColorStop(0.2, 'rgba(243, 220, 152, ' + wireAlpha + ')');
+          wireGrad.addColorStop(0.5, 'rgba(255, 248, 220, ' + wireAlpha + ')');
+          wireGrad.addColorStop(0.8, 'rgba(243, 220, 152, ' + wireAlpha + ')');
+          wireGrad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+          ctx.strokeStyle = wireGrad;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+
+        const ease = _alignVal < 0.5
+          ? 2 * _alignVal * _alignVal
+          : 1 - Math.pow(-2 * _alignVal + 2, 2) / 2;
+
+        for (let i = 0; i < _alignParticles.length; i++) {
+          const pt = _alignParticles[i];
+          const shimmer = Math.sin(frameTick * 1.8 + pt.phase) * (1.2 - ease * 0.7);
+          let tx = pt.sx + (pt.gx - pt.sx) * ease + shimmer * 0.6;
+          let ty = pt.sy + (pt.gy - pt.sy) * ease + Math.cos(frameTick + pt.phase) * (1.0 - ease * 0.6);
+
+          if (_alignPointer.active) {
+            const dx = tx - _alignPointer.x;
+            const dy = ty - _alignPointer.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 48 && dist > 0.1) {
+              const push = (1 - dist / 48) * 11;
+              tx += (dx / dist) * push;
+              ty += (dy / dist) * push;
+            }
+          }
+
+          pt.x += (tx - pt.x) * 0.25;
+          pt.y += (ty - pt.y) * 0.25;
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          if (pt.gold) {
+            ctx.fillStyle = 'rgba(243, 220, 152, ' + (0.55 + ease * 0.45) + ')';
+          } else {
+            ctx.fillStyle = 'rgba(255, 252, 244, ' + (0.48 + ease * 0.48) + ')';
+          }
+          ctx.fill();
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    function replayAlignment() {
+      _alignVal = 0;
+      _alignTarget = 1;
+      _alignAuto = true;
+      const r = document.getElementById('alignRange');
+      if (r) r.value = 0;
+    }
+
+    function animateCounters_() {
+      document.querySelectorAll('[data-count]').forEach(function(el) {
+        const target = Number(el.getAttribute('data-count')) || 0;
+        if (!target) return;
+        let cur = 0;
+        const step = Math.max(1, Math.ceil(target / 18));
+        const timer = setInterval(function() {
+          cur += step;
+          if (cur >= target) {
+            el.textContent = String(target);
+            clearInterval(timer);
+          } else {
+            el.textContent = String(cur);
+          }
+        }, 38);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      _activeSoloSlug = detectSoloSlug_();
+      if (_activeSoloSlug) {
+        renderSoloClinicView_(_activeSoloSlug);
+      } else {
+        animateCounters_();
+      }
+      initTransparentLogo_();
+      initAlignmentCanvas_();
+      loadLiveSiteData_();
+    });
+  </script>
+</body>
+</html>
