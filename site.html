@@ -890,14 +890,14 @@
       if (followUrl) {
         h += '<a class="book-option-btn book-opt-primary" href="' + escHtml_(followUrl) + '" target="_blank" rel="noopener noreferrer">';
         h += '<div><div class="book-opt-title">🟢 متابعة التقويم الشهرية</div><div class="book-opt-sub">اختر الميعاد المناسب وأكّد حجزك فوراً</div></div>';
-        h += '<span class="book-opt-badge">15 دقيقة ←</span>';
+        h += '<span class="book-opt-badge">احجز ←</span>';
         h += '</a>';
       }
 
       if (hasDistinctNew || newUrl) {
         h += '<a class="book-option-btn book-opt-secondary" href="' + escHtml_(newUrl) + '" target="_blank" rel="noopener noreferrer">';
         h += '<div><div class="book-opt-title">🔴 كشف جديد / تركيب أو فك تقويم</div><div class="book-opt-sub">حالات التركيب، الفك، أو استشارة تقويم لأول مرة</div></div>';
-        h += '<span class="book-opt-badge">30 دقيقة ←</span>';
+        h += '<span class="book-opt-badge">احجز ←</span>';
         h += '</a>';
       }
 
@@ -1042,10 +1042,10 @@
 
       h += '<div class="modal-stack">';
       if (followLink) {
-        h += '<a class="cta-gold" href="' + escHtml_(followLink) + '" target="_blank" rel="noopener noreferrer">🟢 حجز متابعة تقويم (15 دقيقة) ←</a>';
+        h += '<a class="cta-gold" href="' + escHtml_(followLink) + '" target="_blank" rel="noopener noreferrer">🟢 حجز متابعة تقويم ←</a>';
       }
       if (newLink && newLink !== followLink) {
-        h += '<a class="cta-outline" style="border-color:rgba(212,175,55,0.55);color:#f3dc98;" href="' + escHtml_(newLink) + '" target="_blank" rel="noopener noreferrer">🔴 كشف جديد / تركيب أو فك (30 دقيقة) ←</a>';
+        h += '<a class="cta-outline" style="border-color:rgba(212,175,55,0.55);color:#f3dc98;" href="' + escHtml_(newLink) + '" target="_blank" rel="noopener noreferrer">🔴 كشف جديد / تركيب أو فك ←</a>';
       } else if (c.bookingUrl) {
         h += '<a class="cta-outline" href="' + escHtml_(c.bookingUrl) + '" target="_blank" rel="noopener noreferrer">📅 فتح صفحة حجز العيادة ←</a>';
       }
