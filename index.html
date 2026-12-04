@@ -593,6 +593,14 @@
     .next-clinic-hero .hero-meta { font-size: 12px; opacity: 0.94; }
 
     .loader { text-align: center; padding: 40px 16px; color: var(--primary); font-weight: 800; }
+    .bg-sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--primary-light); color: var(--primary);
+      border: 1px solid var(--primary); border-radius: 999px;
+      padding: 4px 12px; font-size: 11px; font-weight: 800;
+      margin: 0 auto 10px; box-shadow: 0 3px 10px rgba(0,106,97,0.12);
+    }
+    .bg-sync-wrap { text-align: center; }
     .hidden { display: none !important; }
 
     /* V5 Styles: Timeline, Occupancy, Duplicate Radar, Waitlist */
@@ -2039,13 +2047,14 @@
     </header>
 
     <main>
+      <div id="bgSyncWrap" class="bg-sync-wrap hidden"><span class="bg-sync-pill">🔄 جاري تحديث البيانات في الخلفية...</span></div>
       <div id="loadingBox" class="loader">⏳ جاري تحميل أحدث بيانات النظام...</div>
       <div id="tabTasks" class="hidden"></div>
       <div id="tabReviews" class="hidden"></div>
 
       <div id="tabPatients" class="hidden">
         <div class="search-bar">
-          <input id="patientSearchInput" class="input" type="search" placeholder="🔍 ابحث بالاسم أو رقم الموبايل..." oninput="STATE.search=this.value;renderPatientsListOnly();" />
+          <input id="patientSearchInput" class="input" type="search" placeholder="🔍 ابحث بالاسم أو رقم الموبايل..." oninput="onPatientSearchInput(this.value)" />
           <button class="btn btn-amber" style="white-space:nowrap;" title="إرسال كارت الـ VIP لجميع المرضى" onclick="openBulkVipSendModal()">🌟 الكروت</button>
           <button class="btn btn-primary" style="white-space:nowrap;" onclick="openAddPatientModal()">➕ جديد</button>
         </div>
@@ -2187,7 +2196,12 @@
       busy: false,
       smartBook: null,
       chairside: null,
-      closeDayItems: []
+      closeDayItems: [],
+      dirtyTabs: { tasks: true, reviews: true, patients: true, calendar: true, stats: true },
+      patientsLimit: 40,
+      heavyStatsLoaded: false,
+      heavyStatsLoading: false,
+      searchTimer: null
     };
 
     window.addEventListener('DOMContentLoaded', function() {
@@ -2255,6 +2269,29 @@
         .verifyPin(pin);
     }
 
+    function getLocalCacheKey_(role) {
+      return 'ortho_app_cache_v81_' + String(role || 'esraa');
+    }
+
+    function saveLocalAppCache_(role, dataObj) {
+      if (!dataObj) return;
+      try {
+        localStorage.setItem(getLocalCacheKey_(role), JSON.stringify({ ts: Date.now(), data: dataObj }));
+      } catch (e) {}
+    }
+
+    function loadLocalAppCache_(role) {
+      try {
+        const raw = localStorage.getItem(getLocalCacheKey_(role));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.data && parsed.data.todayDisplay && Array.isArray(parsed.data.patients)) {
+          return parsed.data;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function enterApp(role, name) {
       STATE.role = role;
       STATE.userName = name;
@@ -2265,33 +2302,100 @@
       document.getElementById('navCalendar').classList.remove('hidden');
       document.getElementById('navStats').classList.toggle('hidden', !isDoc);
       STATE.calView = isDoc ? 'today' : 'clinics';
-      loadData(false);
+
+      // V8.1: الفتح الفوري من الكاش المحلي (0.1 ثانية) + تحديث صامت في الخلفية
+      const cached = loadLocalAppCache_(role);
+      if (cached) {
+        STATE.data = cached;
+        if (cached.harmonyRatio >= 50 && cached.harmonyRatio <= 95 && !localStorage.getItem('ortho_harmony_ratio_dirty')) {
+          STATE.harmonyRatio = Math.round(Number(cached.harmonyRatio));
+        }
+        document.getElementById('loadingBox').classList.add('hidden');
+        document.getElementById('hdrDate').textContent = '📅 ' + cached.todayDisplay;
+        renderAll();
+        switchTab(STATE.tab);
+        loadData(false, true);
+      } else {
+        loadData(false, false);
+      }
     }
 
     function logout() {
       localStorage.removeItem('ortho_app_auth');
+      localStorage.removeItem('ortho_app_cache_v81_doctor');
+      localStorage.removeItem('ortho_app_cache_v81_esraa');
       location.reload();
     }
 
-    function loadData(showToastMsg) {
-      document.getElementById('loadingBox').classList.remove('hidden');
+    function loadData(showToastMsg, silentBg) {
+      const hasDataAlready = Boolean(STATE.data);
+      const useSilent = Boolean(silentBg || (hasDataAlready && !showToastMsg));
+      const forceFresh = Boolean(showToastMsg);
+      const bgWrap = document.getElementById('bgSyncWrap');
+      const loadBox = document.getElementById('loadingBox');
+
+      if (useSilent || hasDataAlready) {
+        if (loadBox) loadBox.classList.add('hidden');
+        if (bgWrap) bgWrap.classList.remove('hidden');
+      } else {
+        if (loadBox) {
+          loadBox.textContent = '⏳ جاري تحميل أحدث بيانات النظام...';
+          loadBox.classList.remove('hidden');
+        }
+      }
+
       google.script.run
         .withSuccessHandler(function(res) {
+          // الحفاظ على أي ألبوم صور تم تحميله مسبقاً في الجلسة
+          if (STATE.data && Array.isArray(STATE.data.patients) && res && Array.isArray(res.patients)) {
+            const oldPhotosByRow = {};
+            STATE.data.patients.forEach(function(op) {
+              if (op && Array.isArray(op.photos)) oldPhotosByRow[op.row] = op.photos;
+            });
+            res.patients.forEach(function(np) {
+              if (np && !Array.isArray(np.photos) && oldPhotosByRow[np.row]) {
+                np.photos = oldPhotosByRow[np.row];
+              }
+            });
+          }
+          // الحفاظ على بيانات الملخص الثقيلة لو متحمّلة وما طلبناش ريفريش إجباري
+          if (!forceFresh && STATE.heavyStatsLoaded && STATE.data) {
+            if (STATE.data.occupancy && STATE.data.occupancy.past30 && STATE.data.occupancy.past30.length && res.occupancy) {
+              res.occupancy.past30 = STATE.data.occupancy.past30;
+            }
+            if (STATE.data.finance && STATE.data.finance.profitabilityCompass && res.finance) {
+              res.finance.profitabilityCompass = STATE.data.finance.profitabilityCompass;
+            }
+            if (STATE.data.calApiStatus && STATE.data.calApiStatus.connected && res.calApiStatus && !res.calApiStatus.connected) {
+              res.calApiStatus = STATE.data.calApiStatus;
+            }
+          } else if (forceFresh) {
+            STATE.heavyStatsLoaded = false;
+          }
+
           STATE.data = res;
+          saveLocalAppCache_(STATE.role, res);
+
           if (res && res.harmonyRatio >= 50 && res.harmonyRatio <= 95 && !localStorage.getItem('ortho_harmony_ratio_dirty')) {
             STATE.harmonyRatio = Math.round(Number(res.harmonyRatio));
             localStorage.setItem('ortho_harmony_ratio', String(STATE.harmonyRatio));
           }
-          document.getElementById('loadingBox').classList.add('hidden');
+          if (loadBox) loadBox.classList.add('hidden');
+          if (bgWrap) bgWrap.classList.add('hidden');
           document.getElementById('hdrDate').textContent = '📅 ' + res.todayDisplay;
           renderAll();
           switchTab(STATE.tab);
           if (showToastMsg) showToast('✅ تم تحديث البيانات');
         })
         .withFailureHandler(function(err) {
-          document.getElementById('loadingBox').textContent = '⚠️ ' + (err.message || 'تعذر تحميل البيانات');
+          if (bgWrap) bgWrap.classList.add('hidden');
+          if (hasDataAlready) {
+            showToast('⚠️ تعذر التحديث في الخلفية — يتم عرض آخر نسخة محفوظة');
+          } else if (loadBox) {
+            loadBox.textContent = '⚠️ ' + (err.message || 'تعذر تحميل البيانات');
+          }
         })
-        .getAppData(STATE.role);
+        .getAppData(STATE.role, forceFresh);
     }
 
     function runSyncNow(btn) {
@@ -2313,6 +2417,55 @@
         .runCalSyncNow();
     }
 
+    function markAllTabsDirty_() {
+      STATE.dirtyTabs = { tasks: true, reviews: true, patients: true, calendar: true, stats: true };
+    }
+
+    function renderTabNow_(tab) {
+      if (!STATE.data) return;
+      if (tab === 'tasks') renderTasks();
+      else if (tab === 'reviews') renderReviews();
+      else if (tab === 'patients') { renderPatientChips(); renderPatientsListOnly(); }
+      else if (tab === 'calendar') renderCalendar();
+      else if (tab === 'stats' && STATE.role === 'doctor') {
+        renderStats();
+        if (!STATE.heavyStatsLoaded && !STATE.heavyStatsLoading) {
+          loadHeavyStatsLazy_();
+        }
+      }
+      if (STATE.dirtyTabs) STATE.dirtyTabs[tab] = false;
+    }
+
+    function loadHeavyStatsLazy_() {
+      if (STATE.role !== 'doctor' || STATE.heavyStatsLoading) return;
+      STATE.heavyStatsLoading = true;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          STATE.heavyStatsLoading = false;
+          STATE.heavyStatsLoaded = true;
+          if (!STATE.data || !res) return;
+          if (res.past30Occupancy && STATE.data.occupancy) {
+            STATE.data.occupancy.past30 = res.past30Occupancy;
+          }
+          if (res.profitabilityCompass && STATE.data.finance) {
+            STATE.data.finance.profitabilityCompass = res.profitabilityCompass;
+          }
+          if (res.calApiStatus) {
+            STATE.data.calApiStatus = res.calApiStatus;
+          }
+          saveLocalAppCache_(STATE.role, STATE.data);
+          if (STATE.tab === 'stats') {
+            renderStats();
+          } else {
+            STATE.dirtyTabs.stats = true;
+          }
+        })
+        .withFailureHandler(function() {
+          STATE.heavyStatsLoading = false;
+        })
+        .getHeavyStatsData();
+    }
+
     function switchTab(tab) {
       STATE.tab = tab;
       ['tasks', 'reviews', 'patients', 'calendar', 'stats'].forEach(function(t) {
@@ -2322,19 +2475,18 @@
         if (el) el.classList.toggle('hidden', t !== tab);
         if (nav) nav.classList.toggle('active', t === tab);
       });
+      if (STATE.data && STATE.dirtyTabs && STATE.dirtyTabs[tab]) {
+        renderTabNow_(tab);
+      } else if (tab === 'stats' && STATE.data && STATE.role === 'doctor' && !STATE.heavyStatsLoaded && !STATE.heavyStatsLoading) {
+        loadHeavyStatsLazy_();
+      }
     }
 
     function renderAll() {
       if (!STATE.data) return;
+      markAllTabsDirty_();
       renderBadges();
-      renderTasks();
-      renderReviews();
-      renderPatientChips();
-      renderPatientsListOnly();
-      renderCalendar();
-      if (STATE.role === 'doctor') {
-        renderStats();
-      }
+      renderTabNow_(STATE.tab);
     }
 
     function renderBadges() {
@@ -2582,16 +2734,16 @@
       const qf = STATE.quickFilter;
 
       let html = '';
-      html += '<button class="chip ' + (cf === 'الكل' && qf === 'all' ? 'active' : '') + '" onclick="STATE.clinicFilter=\'الكل\';STATE.quickFilter=\'all\';renderPatientChips();renderPatientsListOnly();">الكل (' + d.patients.length + ')</button>';
-      html += '<button class="chip ' + (qf === 'red' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'red\'?\'all\':\'red\');renderPatientChips();renderPatientsListOnly();">🔴 30 د</button>';
-      html += '<button class="chip ' + (qf === 'delayed' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'delayed\'?\'all\':\'delayed\');renderPatientChips();renderPatientsListOnly();">⏱️ متأخرين</button>';
-      html += '<button class="chip ' + (qf === 'nophone' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'nophone\'?\'all\':\'nophone\');renderPatientChips();renderPatientsListOnly();">📵 بدون موبايل</button>';
-      html += '<button class="chip ' + (qf === 'inactive' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'inactive\'?\'all\':\'inactive\');renderPatientChips();renderPatientsListOnly();">مثبّت / منتهي</button>';
+      html += '<button class="chip ' + (cf === 'الكل' && qf === 'all' ? 'active' : '') + '" onclick="STATE.clinicFilter=\'الكل\';STATE.quickFilter=\'all\';STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">الكل (' + d.patients.length + ')</button>';
+      html += '<button class="chip ' + (qf === 'red' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'red\'?\'all\':\'red\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">🔴 30 د</button>';
+      html += '<button class="chip ' + (qf === 'delayed' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'delayed\'?\'all\':\'delayed\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">⏱️ متأخرين</button>';
+      html += '<button class="chip ' + (qf === 'nophone' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'nophone\'?\'all\':\'nophone\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">📵 بدون موبايل</button>';
+      html += '<button class="chip ' + (qf === 'inactive' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'inactive\'?\'all\':\'inactive\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">مثبّت / منتهي</button>';
 
       d.clinics.forEach(function(c) {
         const count = d.patients.filter(function(p) { return p.clinic === c.name; }).length;
         const active = cf === c.name ? 'active' : '';
-        html += '<button class="chip ' + active + '" onclick="STATE.clinicFilter=(STATE.clinicFilter===\'' + escJs(c.name) + '\'?\'الكل\':\'' + escJs(c.name) + '\');renderPatientChips();renderPatientsListOnly();">' + esc(c.name.replace(' Dental Clinic', '')) + ' (' + count + ')</button>';
+        html += '<button class="chip ' + active + '" onclick="STATE.clinicFilter=(STATE.clinicFilter===\'' + escJs(c.name) + '\'?\'الكل\':\'' + escJs(c.name) + '\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">' + esc(c.name.replace(' Dental Clinic', '')) + ' (' + count + ')</button>';
       });
 
       document.getElementById('patientChips').innerHTML = html;
@@ -2621,7 +2773,9 @@
       if (!filtered.length) {
         html += '<div class="empty-box">لا توجد نتائج مطابقة للبحث</div>';
       } else {
-        filtered.forEach(function(p) {
+        const lim = STATE.patientsLimit || 40;
+        const pageItems = filtered.slice(0, lim);
+        pageItems.forEach(function(p) {
           const is30 = p.visitType.indexOf('30') !== -1;
           html += '<div class="card" style="cursor:pointer;" onclick="openPatientModal(' + p.row + ')">';
           html += '<div class="card-head">';
@@ -2634,8 +2788,26 @@
           else if (p.totalDelay >= 14) html += '<span class="badge b-amber">⏱️ +' + p.totalDelay + ' ي</span>';
           html += '</div></div></div>';
         });
+        if (filtered.length > lim) {
+          const rem = filtered.length - lim;
+          html += '<button class="btn btn-outline btn-full" style="margin-top:4px;" onclick="loadMorePatients()">⬇️ عرض المزيد (+40) • متبقي ' + rem + ' مريض</button>';
+        }
       }
       document.getElementById('patientsList').innerHTML = html;
+    }
+
+    function onPatientSearchInput(val) {
+      STATE.search = val;
+      STATE.patientsLimit = 40;
+      if (STATE.searchTimer) clearTimeout(STATE.searchTimer);
+      STATE.searchTimer = setTimeout(function() {
+        renderPatientsListOnly();
+      }, 80);
+    }
+
+    function loadMorePatients() {
+      STATE.patientsLimit = (STATE.patientsLimit || 40) + 40;
+      renderPatientsListOnly();
     }
 
     // =====================================================================
@@ -3149,7 +3321,7 @@
       html += '</div>';
       html += '<div class="card">';
       if (!occList || !occList.length) {
-        html += '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">لا توجد بيانات إشغال مسجلة لهذه الفترة</div>';
+        html += '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">' + (STATE.occView === 'past30' && STATE.heavyStatsLoading ? '⏳ جاري تحميل إشغال آخر 30 يوم...' : 'لا توجد بيانات إشغال مسجلة لهذه الفترة') + '</div>';
       } else {
         occList.forEach(function(o) {
           const fillCls = o.pct >= 75 ? 'occ-fill-high' : (o.pct >= 40 ? 'occ-fill-mid' : 'occ-fill-low');
@@ -3878,7 +4050,7 @@
       }
 
       // أدوات V6 السريعة: خريطة الأسلاك + ألبوم الصور + كارت المريض VIP
-      const phCount = (p.photos || []).length;
+      const phCount = Array.isArray(p.photos) ? p.photos.length : (Number(p.photoCount) || 0);
       const cm = p.clinicalMap;
       const mapBadge = cm && (cm.upperWire || cm.lowerWire || cm.elastics)
         ? ('علوي: ' + (cm.upperWire || '—') + ' | سفلي: ' + (cm.lowerWire || '—') + (cm.elastics ? ' | مطاط: ' + cm.elastics : '') + (cm.flaggedTeeth && cm.flaggedTeeth.length ? ' | ⚠️ ' + cm.flaggedTeeth.join(', ') : ''))
@@ -4066,6 +4238,38 @@
 
     function quickUpdate(row, changes) {
       changes.row = row;
+      const isHeavyCalendarOp = (changes.action === 'cancel_booked' || changes.action === 'visited_today' || changes.bookedDate !== undefined);
+
+      // V8.1: تحديث فوري (Optimistic UI) للتعديلات السريعة بدون انتظار إعادة تحميل النظام بالكامل
+      if (!isHeavyCalendarOp && STATE.data && Array.isArray(STATE.data.patients)) {
+        const p = STATE.data.patients.find(function(x) { return x.row === row; });
+        if (p) {
+          if (changes.visitType) p.visitType = changes.visitType;
+          if (changes.status) p.status = changes.status;
+          if (changes.phone !== undefined) {
+            p.phone = String(changes.phone || '').trim();
+            const dg = p.phone.replace(/[^\d]/g, '').replace(/^00/, '');
+            p.waPhone = dg ? (dg.indexOf('0') === 0 && dg.length === 11 ? '2' + dg : (dg.indexOf('1') === 0 && dg.length === 10 ? '20' + dg : dg)) : '';
+          }
+          if (changes.lastVisit) p.lastVisit = changes.lastVisit;
+          if (changes.noteAppend) p.notes = p.notes ? (p.notes + ' | ' + changes.noteAppend) : changes.noteAppend;
+          saveLocalAppCache_(STATE.role, STATE.data);
+          closeModal();
+          renderAll();
+          showToast('✅ تم التعديل — جاري الحفظ في الشيت...');
+          google.script.run
+            .withSuccessHandler(function() {
+              showToast('✅ تم الحفظ بنجاح');
+            })
+            .withFailureHandler(function(err) {
+              handleErr(err);
+              loadData(false, true);
+            })
+            .updatePatientRecord(changes);
+          return;
+        }
+      }
+
       showToast('⏳ جاري تنفيذ التعديل...');
       google.script.run
         .withSuccessHandler(function(res) {
@@ -4078,7 +4282,7 @@
           } else {
             showToast('✅ تم التعديل بنجاح');
           }
-          loadData(false);
+          loadData(false, true);
         })
         .withFailureHandler(handleErr)
         .updatePatientRecord(changes);
@@ -4516,13 +4720,14 @@
     }
 
     function onResolveEmergency(emId) {
-      showToast('⏳ جاري تقفيل البلاغ...');
+      if (STATE.data && Array.isArray(STATE.data.emergencies)) {
+        STATE.data.emergencies = STATE.data.emergencies.filter(function(x) { return x.id !== emId; });
+        saveLocalAppCache_(STATE.role, STATE.data);
+        renderAll();
+      }
+      showToast('✅ تم تقفيل بلاغ الطوارئ');
       google.script.run
-        .withSuccessHandler(function() {
-          showToast('✅ تم تقفيل بلاغ الطوارئ');
-          loadData(false);
-        })
-        .withFailureHandler(handleErr)
+        .withFailureHandler(function(err) { handleErr(err); loadData(false, true); })
         .resolveEmergencyReport(emId, 'تم التعامل');
     }
 
@@ -5094,7 +5299,30 @@
       STATE.photoAlbumRow = rowNum;
       const p = STATE.data.patients.find(function(x) { return x.row === rowNum; });
       if (!p) return;
-      const photos = p.photos || [];
+      if (!Array.isArray(p.photos)) {
+        if ((Number(p.photoCount) || 0) === 0) {
+          p.photos = [];
+          renderPhotoAlbumModal_();
+          return;
+        }
+        let loadHtml = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">📸 ألبوم صور: ' + esc(p.name) + '</div><button class="btn btn-outline btn-sm" onclick="openPatientModal(' + p.row + ')">رجوع</button></div>';
+        loadHtml += '<div class="loader" style="padding:30px;">⏳ جاري تحميل صور ' + esc(p.name) + '...</div>';
+        openModal(loadHtml);
+        google.script.run
+          .withSuccessHandler(function(res) {
+            p.photos = (res && Array.isArray(res.photos)) ? res.photos : [];
+            p.photoCount = p.photos.length;
+            if (p.photos.length >= 2) {
+              STATE.baLeftIdx = 0;
+              STATE.baRightIdx = p.photos.length - 1;
+            }
+            if (STATE.photoAlbumRow === rowNum) renderPhotoAlbumModal_();
+          })
+          .withFailureHandler(handleErr)
+          .getPatientPhotos(rowNum);
+        return;
+      }
+      const photos = p.photos;
       if (photos.length >= 2) {
         STATE.baLeftIdx = 0;
         STATE.baRightIdx = photos.length - 1;
@@ -5215,6 +5443,7 @@
             if (p && res && res.photo) {
               if (!p.photos) p.photos = [];
               p.photos.push(res.photo);
+              p.photoCount = p.photos.length;
               if (p.photos.length >= 2) {
                 STATE.baLeftIdx = 0;
                 STATE.baRightIdx = p.photos.length - 1;
@@ -5242,7 +5471,7 @@
       google.script.run
         .withSuccessHandler(function() {
           const p = STATE.data.patients.find(function(x) { return x.row === STATE.photoAlbumRow; });
-          if (p && p.photos) p.photos = p.photos.filter(function(x) { return x.id !== photoId; });
+          if (p && p.photos) { p.photos = p.photos.filter(function(x) { return x.id !== photoId; }); p.photoCount = p.photos.length; }
           showToast('✅ تم حذف الصورة');
           renderPhotoAlbumModal_();
         })
@@ -6543,7 +6772,7 @@
         h += '</div>';
         h += '<div class="compass-card">';
         if (!cList.length) {
-          h += '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">سجّل دفعات العيادات عشان تظهرلك ربحية كل ساعة كرسي أوتوماتيك.</div>';
+          h += '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">' + (STATE.heavyStatsLoading ? '⏳ جاري حساب بوصلة ربحية الساعة...' : 'سجّل دفعات العيادات عشان تظهرلك ربحية كل ساعة كرسي أوتوماتيك.') + '</div>';
         } else {
           const maxPph = Math.max.apply(null, cList.map(function(x) { return x.profitPerHour || 0; }).concat([1]));
           cList.forEach(function(it, cIdx) {
@@ -7937,13 +8166,14 @@
     }
 
     function onResolveInquiry(inqId) {
-      showToast('⏳ جاري تقفيل الاستفسار...');
+      if (STATE.data && Array.isArray(STATE.data.inquiries)) {
+        STATE.data.inquiries = STATE.data.inquiries.filter(function(x) { return x.id !== inqId; });
+        saveLocalAppCache_(STATE.role, STATE.data);
+        renderAll();
+      }
+      showToast('✅ تم التعليم كتم الرد');
       google.script.run
-        .withSuccessHandler(function() {
-          showToast('✅ تم التعليم كتم الرد');
-          loadData(false);
-        })
-        .withFailureHandler(handleErr)
+        .withFailureHandler(function(err) { handleErr(err); loadData(false, true); })
         .resolvePatientInquiry(inqId, 'تم الرد');
     }
 
@@ -8952,13 +9182,14 @@
     }
 
     function onResolvePrivateFeedback(fbId) {
-      showToast('⏳ جاري التحديث...');
+      if (STATE.data && Array.isArray(STATE.data.privateFeedbacks)) {
+        STATE.data.privateFeedbacks = STATE.data.privateFeedbacks.filter(function(x) { return x.id !== fbId; });
+        saveLocalAppCache_(STATE.role, STATE.data);
+        renderAll();
+      }
+      showToast('✅ تم التعليم كتم التواصل');
       google.script.run
-        .withSuccessHandler(function() {
-          showToast('✅ تم التعليم كتم التواصل');
-          loadData(false);
-        })
-        .withFailureHandler(handleErr)
+        .withFailureHandler(function(err) { handleErr(err); loadData(false, true); })
         .resolvePrivateFeedback(fbId, 'تم التواصل');
     }
 
@@ -9640,24 +9871,26 @@
     }
 
     function onResolveCareKitOrder(orderId, newStatus) {
-      showToast('⏳ جاري تحديث الطلب...');
+      if (STATE.data && Array.isArray(STATE.data.careKitOrders)) {
+        STATE.data.careKitOrders = STATE.data.careKitOrders.filter(function(x) { return x.id !== orderId; });
+        saveLocalAppCache_(STATE.role, STATE.data);
+        renderAll();
+      }
+      showToast('✅ تم تحديث طلب المستلزمات');
       google.script.run
-        .withSuccessHandler(function() {
-          showToast('✅ تم تحديث طلب المستلزمات');
-          loadData(false);
-        })
-        .withFailureHandler(handleErr)
+        .withFailureHandler(function(err) { handleErr(err); loadData(false, true); })
         .resolveCareKitOrder(orderId, newStatus);
     }
 
     function onResolvePreVisitCheckin(checkId) {
-      showToast('⏳ جاري التحديث...');
+      if (STATE.data && Array.isArray(STATE.data.preVisitCheckins)) {
+        STATE.data.preVisitCheckins = STATE.data.preVisitCheckins.filter(function(x) { return x.id !== checkId; });
+        saveLocalAppCache_(STATE.role, STATE.data);
+        renderAll();
+      }
+      showToast('✅ تمت المراجعة');
       google.script.run
-        .withSuccessHandler(function() {
-          showToast('✅ تمت المراجعة');
-          loadData(false);
-        })
-        .withFailureHandler(handleErr)
+        .withFailureHandler(function(err) { handleErr(err); loadData(false, true); })
         .resolvePreVisitCheckin(checkId, 'تمت المراجعة');
     }
 

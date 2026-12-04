@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dr-mahmoud-azmy-pwa-v27';
+const CACHE_NAME = 'dr-mahmoud-azmy-pwa-v28';
 const ASSETS = [
   './',
   './index.html',
@@ -33,21 +33,24 @@ self.addEventListener('activate', function(e) {
   self.clients.claim();
 });
 
+// V8.1: Stale-While-Revalidate — فتح فوري من الكاش على الموبايل + تحديث صامت في الخلفية
 self.addEventListener('fetch', function(e) {
   const url = new URL(e.request.url);
-  // لا تتدخل أبداً في طلبات الـ API أو الواتساب أو الروابط الخارجية
   if (url.origin !== self.location.origin || e.request.method !== 'GET') {
     return;
   }
   e.respondWith(
-    fetch(e.request)
-      .then(function(res) {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then(function(cache) { cache.put(e.request, clone); });
+    caches.match(e.request).then(function(cached) {
+      const networkFetch = fetch(e.request).then(function(res) {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(function(cache) { cache.put(e.request, clone); });
+        }
         return res;
-      })
-      .catch(function() {
-        return caches.match(e.request);
-      })
+      }).catch(function() {
+        return cached;
+      });
+      return cached || networkFetch;
+    })
   );
 });
