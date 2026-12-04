@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
   <title>Dr.Mahmoud Azmy</title>
   <meta name="application-name" content="Dr.Mahmoud Azmy" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1969,7 +1970,7 @@
     <div class="login-box">
       <img src="logo-full.png" alt="Dr.Mahmoud Azmy" class="login-brand-img" />
       <p>نظام إدارة عيادات تقويم الأسنان (دورة 28 يوم)</p>
-      <input id="pinField" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" />
+      <input id="pinField" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••••" autocomplete="off" />
       <div id="loginErr" style="color:#f87171;font-size:12px;font-weight:700;min-height:18px;margin-bottom:8px;"></div>
       <button class="btn btn-primary btn-full" style="background:linear-gradient(135deg,#2c6cb0,#5ea3d9);" onclick="doLogin()">دخول</button>
     </div>
@@ -5238,21 +5239,89 @@
       openModal(html);
     }
 
-    function openVipPatientPortal_(token) {
+    function openVipPatientPortal_(token, manualLast4) {
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.add('hidden');
       const shell = document.getElementById('patientPortalShell');
       shell.classList.remove('hidden');
-      shell.innerHTML = '<div class="loader" style="padding-top:90px;">⏳ جاري فتح كارت متابعة التقويم الشخصي...</div>';
+      const storageKey = 'vip_p4_' + token;
+      const candidateLast4 = manualLast4 !== undefined ? String(manualLast4 || '').trim() : (localStorage.getItem(storageKey) || '');
+      if (manualLast4 === undefined) {
+        shell.innerHTML = '<div class="loader" style="padding-top:90px;">⏳ جاري فتح كارت متابعة التقويم الشخصي...</div>';
+      }
 
       google.script.run
         .withSuccessHandler(function(info) {
+          if (info && info.needsPhoneVerify) {
+            if (info.wrongPhone) {
+              try { localStorage.removeItem(storageKey); } catch (e) {}
+            }
+            renderVipPhoneGateView_(info, token);
+            return;
+          }
+          if (candidateLast4) {
+            try { localStorage.setItem(storageKey, candidateLast4); } catch (e) {}
+          }
           renderVipPortalView_(info, token);
         })
         .withFailureHandler(function(err) {
           shell.innerHTML = '<div class="vip-body" style="padding-top:60px;"><div class="alert-box alert-red">⚠️ ' + esc(err && err.message ? err.message : 'رابط الكارت غير صالح') + '</div></div>';
         })
-        .getPatientPortal(token);
+        .getPatientPortal(token, candidateLast4);
+    }
+
+    function renderVipPhoneGateView_(info, token) {
+      window._vipPendingToken = token;
+      const cfg = getActiveVipDesign_(info && info.vipDesign);
+      const shell = document.getElementById('patientPortalShell');
+      shell.className = 'vip-theme-' + cfg.theme + ' vip-finish-' + cfg.finish;
+      let h = '<div class="vip-hero-lux vip-hero-clean">';
+      h += '<div class="vip-logo-frame">';
+      if (cfg.logoMode === 'emblem') {
+        h += '<div class="vip-emblem-row"><img src="logo-emblem.png" alt="Dr.Mahmoud Azmy" /><span class="vip-emblem-name">Dr.Mahmoud Azmy</span></div>';
+      } else {
+        h += '<img src="logo-full.png" alt="Dr.Mahmoud Azmy" class="vip-logo-full" />';
+      }
+      h += '</div>';
+      h += '<div class="vip-sub-kicker">PRIVACY VERIFICATION</div>';
+      h += '<div class="vip-greet" style="font-size:17px;">🔒 تأكيد هوية المريض</div>';
+      if (info && info.clinic) {
+        h += '<div class="vip-clinic-pill"><span>🏥</span><span>' + esc(info.clinic) + '</span></div>';
+      }
+      h += '</div>';
+
+      h += '<div class="vip-body" style="padding-top:18px;">';
+      h += '<div class="vip-card-lux" style="text-align:center;">';
+      h += '<div style="font-size:13.5px;font-weight:900;margin-bottom:6px;">لحماية خصوصية بياناتك ومواعيدك</div>';
+      h += '<div style="font-size:12px;color:var(--vip-muted);font-weight:700;margin-bottom:14px;">أدخل <b>آخر 4 أرقام</b> من رقم موبايلك المسجّل في العيادة (مرة واحدة فقط على جهازك):</div>';
+      h += '<input id="vipPhone4Input" class="pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" style="margin-bottom:10px;" />';
+      if (info && info.errorMessage) {
+        h += '<div class="alert-box alert-red" style="font-size:11.5px;margin-bottom:10px;">' + esc(info.errorMessage) + '</div>';
+      }
+      h += '<button class="btn vip-btn-primary btn-full" id="vipPhone4Btn" ' + (info && info.locked ? 'disabled' : '') + ' onclick="submitVipPhoneGate()">🔓 فتح الكارت</button>';
+      h += '</div>';
+      h += '<div class="vip-footer-brand">Dr.Mahmoud Azmy • Orthodontics VIP Pass</div>';
+      h += '</div>';
+      shell.innerHTML = h;
+      const inp = document.getElementById('vipPhone4Input');
+      if (inp) {
+        inp.focus();
+        inp.addEventListener('keydown', function(ev) {
+          if (ev.key === 'Enter') submitVipPhoneGate();
+        });
+      }
+    }
+
+    function submitVipPhoneGate() {
+      const inp = document.getElementById('vipPhone4Input');
+      const btn = document.getElementById('vipPhone4Btn');
+      const raw = inp ? String(inp.value || '').replace(/[٠-٩]/g, function(d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^\d]/g, '') : '';
+      if (raw.length !== 4) {
+        showToast('⚠️ أدخل آخر 4 أرقام من موبايلك');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التحقق...'; }
+      openVipPatientPortal_(window._vipPendingToken, raw);
     }
 
     const VIP_THEMES = [
@@ -5302,6 +5371,7 @@
         showColorPicker: true,
         showCareKit: true,
         showMilestoneStory: false,
+        requirePhoneLast4: false,
         showInstallments: false,
         instaPayHandle: '',
         prepayOfferText: 'سدّد 3 أقساط مقدماً واحصل على خصم 5% أو تنظيف وتلميع مجاني ✨',
@@ -6062,6 +6132,7 @@
         { k: 'showColorPicker', lbl: '🎨 لون الاستك' },
         { k: 'showCareKit', lbl: '🛒 مستلزمات التقويم' },
         { k: 'showMilestoneStory', lbl: '✨ شارك إنجاز رحلتك (Stories)' },
+        { k: 'requirePhoneLast4', lbl: '🔒 قفل الكارت بآخر 4 أرقام موبايل' },
         { k: 'showInstallments', lbl: '💳 الأقساط + InstaPay' },
         { k: 'showReview', lbl: '⭐ تقييم جوجل' },
         { k: 'showEmergency', lbl: '🚨 خط الطوارئ' }
