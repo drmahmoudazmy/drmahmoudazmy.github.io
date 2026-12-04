@@ -2270,7 +2270,7 @@
     }
 
     function getLocalCacheKey_(role) {
-      return 'ortho_app_cache_v81_' + String(role || 'esraa');
+      return 'ortho_app_cache_v82_' + String(role || 'esraa');
     }
 
     function saveLocalAppCache_(role, dataObj) {
@@ -2322,8 +2322,8 @@
 
     function logout() {
       localStorage.removeItem('ortho_app_auth');
-      localStorage.removeItem('ortho_app_cache_v81_doctor');
-      localStorage.removeItem('ortho_app_cache_v81_esraa');
+      localStorage.removeItem('ortho_app_cache_v82_doctor');
+      localStorage.removeItem('ortho_app_cache_v82_esraa');
       location.reload();
     }
 
@@ -2781,7 +2781,7 @@
           html += '<div class="card-head">';
           html += '<div><div class="card-name">' + esc(p.name) + '</div>';
           html += '<div class="card-meta">' + esc(p.clinic) + ' • ' + esc(p.phone || '📵 بدون رقم') + '</div>';
-          html += '<div class="card-meta">آخر زيارة: ' + esc(p.lastVisit || '—') + (p.bookedDate ? ' | محجوز: <b>' + esc(p.bookedDate) + '</b>' : ' | مستهدف: ' + esc(p.targetDate || '—')) + '</div></div>';
+          html += '<div class="card-meta">آخر زيارة: ' + esc(p.lastVisit || '—') + (p.bookedDate ? ' | محجوز: <b>' + esc(p.bookedDate) + '</b>' : (p.targetDate ? (' | ' + (isRetainerStatus_(p.status) ? 'متابعة مثبّت (3 شهور): ' : 'مستهدف: ') + esc(p.targetDate)) : '')) + '</div></div>';
           html += '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">';
           html += '<span class="badge ' + (is30 ? 'b-red' : 'b-green') + '">' + (is30 ? '🔴 30 د' : '🟢 15 د') + '</span>';
           if (p.status !== 'نشط') html += '<span class="badge b-gray">' + esc(p.status) + '</span>';
@@ -3337,7 +3337,7 @@
 
       // رادار متابعة ما بعد الفك (المثبّت — 3 شهور / 6 شهور / سنة)
       const retList = STATE.data.retainerRadar || [];
-      html += '<div class="section-title"><span>😁 رادار متابعة المثبّت (3 / 6 / 12 شهر)</span><span class="badge b-gray">' + retList.length + '</span></div>';
+      html += '<div class="section-title"><span>😁 رادار متابعة المثبّت (كل 3 شهور)</span><span class="badge b-gray">' + retList.length + '</span></div>';
       if (!retList.length) {
         html += '<div class="empty-box">لا يوجد مرضى بحالة «مثبّت» حالياً</div>';
       } else {
@@ -4043,7 +4043,7 @@
         html += '<div class="actions-row" style="margin-bottom:10px;">';
         html += '<a class="btn btn-purple btn-xs" href="https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(afterMsg) + '" target="_blank">🦷 تعليمات التركيب</a>';
         html += '<a class="btn btn-primary btn-xs" href="https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(retMsg) + '" target="_blank">😁 دليل المثبّت</a>';
-        if (p.reviewUrl && (p.status === 'مثبّت' || p.status === 'منتهي')) {
+        if (p.reviewUrl && isDebondedStatus_(p.status)) {
           html += '<a class="btn btn-amber btn-xs" href="https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(buildGoogleReviewMessage_(p)) + '" target="_blank">⭐ طلب تقييم</a>';
         }
         html += '</div>';
@@ -4137,7 +4137,8 @@
 
       html += '<div class="field"><label>📌 حالة المريض</label><div class="actions-row">';
       ['نشط', 'مثبّت', 'منتهي'].forEach(function(st) {
-        html += '<button class="btn ' + (p.status === st ? 'btn-primary' : 'btn-outline') + '" onclick="quickUpdate(' + p.row + ', {status:\'' + st + '\'})">' + st + '</button>';
+        const stMatch = (st === 'مثبّت') ? isRetainerStatus_(p.status) : (p.status === st);
+        html += '<button class="btn ' + (stMatch ? 'btn-primary' : 'btn-outline') + '" onclick="quickUpdate(' + p.row + ', {status:\'' + st + '\'})">' + st + '</button>';
       });
       html += '</div></div>';
 
@@ -5695,6 +5696,16 @@
       }
     }
 
+    function isRetainerStatus_(st) {
+      const s = String(st || '').trim();
+      return s === 'مثبّت' || s === 'مثبت';
+    }
+
+    function isDebondedStatus_(st) {
+      const s = String(st || '').trim();
+      return s === 'مثبّت' || s === 'مثبت' || s === 'منتهي';
+    }
+
     function getFirstNameOnly_(fullName) {
       const clean = String(fullName || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
       if (!clean) return '';
@@ -5724,7 +5735,8 @@
         ? String(cfg.whatsappNumber).replace(/[^\d]/g, '').replace(/^0/, '20')
         : (info.clinicSecWa || '');
       const isPublicDemo = (token === 'DEMO');
-      const isDebonded = (info.status === 'مثبّت' || info.status === 'منتهي');
+      const isDebonded = isDebondedStatus_(info.status);
+      const isRetainerOnly = isRetainerStatus_(info.status);
       const isAligner = Boolean(info.alignerPlan);
       const displayFirstName = getFirstNameOnly_(info.name);
       const activeBracesCols = getActiveBracesColors_(cfg);
@@ -5774,7 +5786,7 @@
       // بطاقة الميعاد القادم (زر رئيسي واحد بارز فقط بدون زحمة ألوان)
       homeCoreHtml += '<div class="vip-card-lux">';
       homeCoreHtml += '<div class="vip-card-kicker">';
-      homeCoreHtml += '<span>' + (info.isBooked ? '✅ ميعادك القادم المؤكد' : '📅 ميعادك المستهدف القادم') + '</span>';
+      homeCoreHtml += '<span>' + (info.isBooked ? '✅ ميعادك القادم المؤكد' : (isRetainerOnly ? '📅 متابعة المثبّت القادمة (كل 3 شهور)' : '📅 ميعادك المستهدف القادم')) + '</span>';
       if (info.nextDateArabic && info.daysLeft !== null && info.daysLeft !== undefined) {
         const dPill = info.daysLeft === 0 ? '🔥 النهارده' : (info.daysLeft === 1 ? '⏰ بكرة' : (info.daysLeft > 1 ? 'بعد ' + info.daysLeft + ' يوم' : 'حان الموعد'));
         homeCoreHtml += '<span class="vip-pill-accent">' + dPill + '</span>';
@@ -5897,7 +5909,7 @@
       if (layout === 'hub_grid') {
         homeCoreHtml += '<div class="vip-hub-grid">';
         homeCoreHtml += '<button class="vip-hub-tile" onclick="switchVipTab(\'visit\')"><div class="vip-hub-ico">' + (info.alignerPlan ? '😁' : '🎨') + '</div><div><div class="vip-hub-title">' + (info.alignerPlan ? 'قوالبي وتطوري' : 'جلستي ولوني') + '</div><div class="vip-hub-sub">' + (info.alignerPlan ? 'فحص الألاينر والصور' : 'لون الأستك والمستلزمات') + '</div></div>' + (visitHasDot ? '<span class="vip-nav-dot" style="left:10px;transform:none;top:10px;"></span>' : '') + '</button>';
-        homeCoreHtml += '<button class="vip-hub-tile" onclick="switchVipTab(\'rewards\')"><div class="vip-hub-ico">🎁</div><div><div class="vip-hub-title">مكافآتي VIP</div><div class="vip-hub-sub">' + (isAligner ? 'دعوة صديق • المثبّت هدية 🎁' : 'تحدي الـ 6 زيارات ودعوة صديق') + '</div></div>' + (rewardsHasDot ? '<span class="vip-nav-dot green" style="left:10px;transform:none;top:10px;"></span>' : '') + '</button>';
+        homeCoreHtml += '<button class="vip-hub-tile" onclick="switchVipTab(\'rewards\')"><div class="vip-hub-ico">🎁</div><div><div class="vip-hub-title">' + (isDebonded ? 'دعوة أصحابك 15%' : 'مكافآتي VIP') + '</div><div class="vip-hub-sub">' + (isDebonded ? 'خصم 15% حصري لأصحابك 🎁' : (isAligner ? 'دعوة صديق • المثبّت هدية 🎁' : 'تحدي الـ 6 زيارات ودعوة صديق')) + '</div></div>' + (rewardsHasDot ? '<span class="vip-nav-dot green" style="left:10px;transform:none;top:10px;"></span>' : '') + '</button>';
         homeCoreHtml += '<button class="vip-hub-tile" onclick="switchVipTab(\'help\')"><div class="vip-hub-ico">🚨</div><div><div class="vip-hub-title">طوارئ ومساعدة</div><div class="vip-hub-sub">' + (isAligner ? 'مشاكل الألاينر • أسئلة • تقييم' : 'بلاغ فوري • أدلة • تقييم') + '</div></div></button>';
         if (cfg.showWhatsapp && conciergeWa) {
           homeCoreHtml += '<a class="vip-hub-tile" href="https://wa.me/' + conciergeWa + '?text=' + encodeURIComponent(waHello) + '" target="_blank"><div class="vip-hub-ico">📲</div><div><div class="vip-hub-title">واتساب العيادة</div><div class="vip-hub-sub">تواصل مباشر وسريع</div></div></a>';
@@ -6097,7 +6109,10 @@
       if (cfg.showPhotos && patPhotos.length > 0) {
         visitHasContent = true;
         const peakRefUrl = window.location.origin + window.location.pathname + '?ref=' + encodeURIComponent(token);
-        const peakRefWa = 'أهلاً 👋 عشان تجربتي مع د. محمود عزمي في ' + (isAligner ? 'التقويم الشفاف' : 'التقويم') + ' ممتازة ولسه شايف فرق أسناني، جبتلك *دعوة VIP بخصم 10% على المقدم + أولوية حجز* (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + peakRefUrl;
+        const peakDiscPct = isDebonded ? 15 : 10;
+        const peakRefWa = isDebonded
+          ? ('أهلاً 👋 بعد ما خلّصت رحلة التقويم مع د. محمود عزمي والنتيجة ممتازة، جبتلك *دعوة VIP حصرية بخصم 15% على مقدم التقويم + أولوية حجز* (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + peakRefUrl)
+          : ('أهلاً 👋 عشان تجربتي مع د. محمود عزمي في ' + (isAligner ? 'التقويم الشفاف' : 'التقويم') + ' ممتازة ولسه شايف فرق أسناني، جبتلك *دعوة VIP بخصم 10% على المقدم + أولوية حجز* (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + peakRefUrl);
         visitHtml += '<div class="vip-card-lux">';
         visitHtml += '<div class="vip-card-kicker"><span>✨ تطور ابتسامتك</span><span class="vip-pill-accent">' + patPhotos.length + ' صورة</span></div>';
         if (patPhotos.length >= 2) {
@@ -6114,8 +6129,8 @@
           if (cfg.showReferral !== false) {
             visitHtml += '<div id="vipBaPeakRefBox" class="vip-peak-ref-box hidden">';
             visitHtml += '<div style="font-size:12.5px;font-weight:900;color:#f3dc98;margin-bottom:3px;">😍 مبسوط بالفرق؟ شارك فرحتك واكسب!</div>';
-            visitHtml += '<div style="font-size:11px;color:rgba(250,245,234,0.88);line-height:1.5;margin-bottom:8px;">ابعت دعوة خصم <b>10%</b> لصاحبك دلوقتي — وأول ما يبدأ هتاخد ' + (isAligner ? '<b style="color:#86efac;">المثبّت الشفاف (Retainer) هدية مجاناً 🎁</b>' : '<b style="color:#86efac;">خصم قسط تقويم هدية (حتى 3 أقساط) 🎁</b>') + '</div>';
-            visitHtml += '<a class="btn vip-btn-gold btn-full btn-xs" href="https://wa.me/?text=' + encodeURIComponent(peakRefWa) + '" target="_blank">📲 ابعت دعوة الـ 10% لصاحبك على واتساب</a>';
+            visitHtml += '<div style="font-size:11px;color:rgba(250,245,234,0.88);line-height:1.5;margin-bottom:8px;">' + (isDebonded ? 'ابعت دعوة حصرية لأصحابك دلوقتي ياخدوا بيها <b style="color:#86efac;">خصم 15% على مقدم التقويم + أولوية حجز 🎁</b>' : ('ابعت دعوة خصم <b>10%</b> لصاحبك دلوقتي — وأول ما يبدأ هتاخد ' + (isAligner ? '<b style="color:#86efac;">المثبّت الشفاف (Retainer) هدية مجاناً 🎁</b>' : '<b style="color:#86efac;">خصم قسط تقويم هدية (حتى 3 أقساط) 🎁</b>'))) + '</div>';
+            visitHtml += '<a class="btn vip-btn-gold btn-full btn-xs" href="https://wa.me/?text=' + encodeURIComponent(peakRefWa) + '" target="_blank">📲 ابعت دعوة الـ ' + peakDiscPct + '% لصاحبك على واتساب</a>';
             visitHtml += '</div>';
           }
           visitHtml += '<button class="btn vip-btn-gold btn-full btn-sm" style="margin-top:9px;" ' + (isPreviewMode ? 'onclick="showToast(\'👁️ في الكارت الحقيقي بيصنع فيديو 6 ثواني + QR Code للدعوة!\')"' : 'onclick="openStoryVideoMakerModal(\'patient\', null)"') + '>🎬 اصنع فيديو رحلتك (6 ثواني للـ Stories)</button>';
@@ -6157,15 +6172,31 @@
       if (cfg.showReferral !== false) {
         const refBase = window.location.origin + window.location.pathname;
         const refLink = refBase + '?ref=' + encodeURIComponent(token);
-        const refWaMsg = isAligner
-          ? ('أهلاً 👋 عشان تجربتي مع د. محمود عزمي في التقويم الشفاف ممتازة، جبتلك *دعوة VIP* 🎁✨\n' +
-             'بمجرد ما تسجل منها هتاخد *خصم 10% على مقدم التقويم + أولوية حجز* في أي عيادة من عيادات د. محمود (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + refLink)
-          : ('أهلاً 👋 عشان تجربتي مع د. محمود عزمي في التقويم ممتازة، جبتلك *دعوة VIP* 🎁✨\n' +
-             'بمجرد ما تسجل منها هتاخد *خصم 10% على مقدم التقويم + أولوية حجز* في أي عيادة من عيادات د. محمود (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + refLink);
+        const refWaMsg = isDebonded
+          ? ('أهلاً 👋 بعد ما خلّصت رحلة التقويم مع د. محمود عزمي والنتيجة ممتازة، جبتلك *دعوة VIP حصرية* 🎁✨\n' +
+             'بمجرد ما تسجل منها هتاخد *خصم 15% على مقدم التقويم + أولوية حجز* في أي عيادة من عيادات د. محمود (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + refLink)
+          : (isAligner
+            ? ('أهلاً 👋 عشان تجربتي مع د. محمود عزمي في التقويم الشفاف ممتازة، جبتلك *دعوة VIP* 🎁✨\n' +
+               'بمجرد ما تسجل منها هتاخد *خصم 10% على مقدم التقويم + أولوية حجز* في أي عيادة من عيادات د. محمود (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + refLink)
+            : ('أهلاً 👋 عشان تجربتي مع د. محمود عزمي في التقويم ممتازة، جبتلك *دعوة VIP* 🎁✨\n' +
+               'بمجرد ما تسجل منها هتاخد *خصم 10% على مقدم التقويم + أولوية حجز* في أي عيادة من عيادات د. محمود (الدعوة صالحة لمدة 14 يوم فقط ⏳):\n' + refLink));
         const rSt = info.referralStats || { total: 0, earned: 0 };
         const earned = Number(rSt.earned) || 0;
 
-        if (isAligner) {
+        if (isDebonded) {
+          rewardsHtml += '<div class="vip-card-lux vip-referral-card" data-tilt="1">';
+          rewardsHtml += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">';
+          rewardsHtml += '<span style="font-size:13.5px;font-weight:900;color:#f3dc98;">🎁 دعوة VIP حصرية لأصحابك</span>';
+          rewardsHtml += '<span style="font-size:10px;background:rgba(212,175,55,0.22);color:#f3dc98;padding:3px 9px;border-radius:999px;font-weight:800;border:1px solid rgba(212,175,55,0.45);">خصم 15% حصري ✨</span>';
+          rewardsHtml += '</div>';
+          rewardsHtml += '<div style="font-size:12px;color:rgba(250,245,234,0.92);line-height:1.6;margin-bottom:11px;">عشان أتممت رحلة التقويم بنجاح مع د. محمود، بقى عندك ميزة خاصة لأصحابك وعيلتك: أي حد يسجل من رابط دعوتك بياخد <b style="color:#86efac;">خصم 15% على مقدم التقويم + أولوية حجز</b> في أي فرع من الفروع التسعة 🦷✨</div>';
+          rewardsHtml += '<div class="actions-row" style="margin-top:0;">';
+          rewardsHtml += '<a class="btn vip-btn-gold btn-sm" href="https://wa.me/?text=' + encodeURIComponent(refWaMsg) + '" target="_blank">📲 ابعت دعوة الـ 15% على واتساب</a>';
+          rewardsHtml += '<button class="btn btn-sm" style="background:rgba(255,255,255,0.12);color:#faf5ea;border:1px solid rgba(212,175,55,0.35);max-width:96px;" onclick="copyText(\'' + escJs(refLink) + '\')">📋 نسخ</button>';
+          rewardsHtml += '</div>';
+          rewardsHtml += '<div style="font-size:10px;color:rgba(250,245,234,0.62);text-align:center;margin-top:8px;">الدعوة صالحة لمدة 14 يوم وتُفعّل تلقائياً باسم المدعو عند الحجز.</div>';
+          rewardsHtml += '</div>';
+        } else if (isAligner) {
           const unlockedRetainer = earned >= 1;
           rewardsHtml += '<div class="vip-card-lux vip-referral-card" data-tilt="1">';
           rewardsHtml += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">';
@@ -6372,7 +6403,7 @@
         h += '<div class="vip-acc-body hidden" id="vipAccBody_visit">' + visitHtml + '</div></div>';
 
         h += '<div class="vip-acc-wrap">';
-        h += '<button class="vip-acc-head" onclick="toggleVipAccSection(\'rewards\')"><div class="vip-acc-head-left"><div class="vip-hub-ico">🎁</div><div><div class="vip-hub-title">مكافآتك ودعوة صديق VIP</div><div class="vip-hub-sub">' + (isAligner ? 'دعوة صديق VIP • المثبّت هدية مجاناً' : 'تحدي الـ 6 زيارات • دعوة صديق VIP') + (cfg.showMilestoneStory ? ' • كارت Stories' : '') + '</div></div></div><span class="vip-acc-arr" id="vipAccArr_rewards">▾</span></button>';
+        h += '<button class="vip-acc-head" onclick="toggleVipAccSection(\'rewards\')"><div class="vip-acc-head-left"><div class="vip-hub-ico">🎁</div><div><div class="vip-hub-title">' + (isDebonded ? 'دعوة أصحابك VIP (خصم 15%)' : 'مكافآتك ودعوة صديق VIP') + '</div><div class="vip-hub-sub">' + (isDebonded ? 'دعوة حصرية بخصم 15% لأصحابك على مقدم التقويم' : (isAligner ? 'دعوة صديق VIP • المثبّت هدية مجاناً' : 'تحدي الـ 6 زيارات • دعوة صديق VIP')) + (cfg.showMilestoneStory ? ' • كارت Stories' : '') + '</div></div></div><span class="vip-acc-arr" id="vipAccArr_rewards">▾</span></button>';
         h += '<div class="vip-acc-body hidden" id="vipAccBody_rewards">' + rewardsHtml + '</div></div>';
 
         h += '<div class="vip-acc-wrap">';
@@ -8066,11 +8097,12 @@
         return '<option value="' + escAttr(c.name) + '"' + (c.name === info.referrerClinic ? ' selected' : '') + '>' + esc(c.name) + (c.area ? ' (' + esc(c.area) + ')' : '') + '</option>';
       }).join('');
 
+      const discPct = Number(info.discountPct) || (info.isDebondedReferrer ? 15 : 10);
       let h = '<div class="vip-hero-lux">';
       h += '<div class="vip-logo-frame"><img src="logo-full.png" alt="Dr.Mahmoud Azmy" class="vip-logo-full" /></div>';
       h += '<div class="vip-sub-kicker">GOLDEN VIP INVITATION PASS</div>';
       h += '<div class="vip-greet" style="font-size:19px;">🎁 دعوة VIP خاصة من ' + esc(info.referrerName) + '</div>';
-      h += '<div class="vip-clinic-pill"><span>✨</span><span>خصم 10% على مقدم التقويم + أولوية حجز</span></div>';
+      h += '<div class="vip-clinic-pill"><span>✨</span><span>خصم ' + discPct + '% على مقدم التقويم + أولوية حجز</span></div>';
       h += '</div>';
 
       h += '<div class="vip-body">';
@@ -8079,7 +8111,7 @@
       const expStr = expDt.getFullYear() + '/' + ('0' + (expDt.getMonth() + 1)).slice(-2) + '/' + ('0' + expDt.getDate()).slice(-2);
       h += '<div class="vip-voucher-box">';
       h += '<div style="font-size:11px;color:#f3dc98;font-weight:800;letter-spacing:1px;">YOUR EXCLUSIVE VIP PRIVILEGE</div>';
-      h += '<div style="font-size:24px;font-weight:900;color:#ffffff;margin:4px 0;">خصم 10% على مقدم التقويم</div>';
+      h += '<div style="font-size:24px;font-weight:900;color:#ffffff;margin:4px 0;">خصم ' + discPct + '% على مقدم التقويم</div>';
       h += '<div style="font-size:12px;color:#d6cebe;">+ أولوية حجز مع د. محمود عزمي في أي فرع من الفروع التسعة 🦷</div>';
       h += '<div class="vip-urgency-pill">⏳ الدعوة صالحة لمدة 14 يوم (حتى ' + expStr + ') — فعّل خصمك الآن</div>';
       h += '</div>';
@@ -8089,7 +8121,7 @@
       h += '<div class="field"><label style="color:#d6cebe;">رقم الواتساب *</label><input id="refFriendPhone" class="input" inputmode="tel" placeholder="01xxxxxxxxx" /></div>';
       h += '<div class="field"><label style="color:#d6cebe;">أقرب عيادة لحضرتك</label><select id="refFriendClinic">' + clinicOpts + '</select></div>';
       h += '<div class="field"><label style="color:#d6cebe;">ملاحظة أو استفسار (اختياري)</label><input id="refFriendNote" class="input" placeholder="مثال: مهتم بالتقويم الشفاف / المعدني" /></div>';
-      h += '<button class="btn vip-btn-gold btn-full" id="refSubmitBtn" onclick="submitVipReferralForm()">🌟 تفعيل خصم الـ 10% الآن</button>';
+      h += '<button class="btn vip-btn-gold btn-full" id="refSubmitBtn" onclick="submitVipReferralForm()">🌟 تفعيل خصم الـ ' + discPct + '% الآن</button>';
       h += '</div>';
 
       h += '<div id="refClaimDone" class="hidden"></div>';
@@ -8115,7 +8147,8 @@
         .withSuccessHandler(function(res) {
           document.getElementById('refClaimForm').classList.add('hidden');
           const done = document.getElementById('refClaimDone');
-          let dh = '<div class="alert-box alert-green" style="text-align:center;">🎉 <b>مبروك يا ' + esc(name) + '! تم تفعيل خصم الـ 10% بنجاح</b></div>';
+          const resPct = Number(res.discountPct) || Number(info.discountPct) || 10;
+          let dh = '<div class="alert-box alert-green" style="text-align:center;">🎉 <b>مبروك يا ' + esc(name) + '! تم تفعيل خصم الـ ' + resPct + '% بنجاح</b></div>';
           dh += '<div class="vip-voucher-box">';
           dh += '<div style="font-size:11px;color:#d6cebe;">كود الخصم المسجّل باسمك لدى د. محمود عزمي:</div>';
           dh += '<div style="font-size:26px;font-weight:900;color:#f3dc98;letter-spacing:2px;margin:6px 0;direction:ltr;">' + esc(res.voucherCode) + '</div>';
@@ -8131,7 +8164,7 @@
           done.classList.remove('hidden');
         })
         .withFailureHandler(function(err) {
-          if (btn) { btn.disabled = false; btn.textContent = '🌟 تفعيل خصم الـ 10% الآن'; }
+          if (btn) { btn.disabled = false; btn.textContent = '🌟 تفعيل خصم الـ ' + (Number(info.discountPct) || 10) + '% الآن'; }
           handleErr(err);
         })
         .submitVipReferral({
@@ -8182,7 +8215,7 @@
       if (!fresh.length) return '';
       let h = '<div class="alert-box alert-green">';
       h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">';
-      h += '<span>🎁 <b>دعوات أصدقاء VIP جديدة (' + fresh.length + ')!</b> حالات جديدة جاية من دعوة مرضاك (خصم 10% مقدم).</span>';
+      h += '<span>🎁 <b>دعوات أصدقاء VIP جديدة (' + fresh.length + ')!</b> حالات جديدة جاية من دعوة مرضاك (خصم 10% / 15% مقدم).</span>';
       h += '<button class="btn btn-primary btn-xs" onclick="openReferralsModal()">فتح الترشيحات ←</button>';
       h += '</div></div>';
       return h;
@@ -8205,9 +8238,9 @@
 
       let html = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🎁 دعوات الأصدقاء (VIP)</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
       html += '<div class="sub-box" style="font-size:11.5px;line-height:1.6;">';
-      html += '<b>للحالة الجديدة:</b> خصم <b>10%</b> على المقدم.<br>';
-      html += '<b>مكافأة التقويم الثابت:</b> دعوة 1: <b>خصم قسط</b> • دعوتين: <b>2 قسط</b> • 3 دعوات: <b>3 أقساط + تنظيف مجاني</b>.<br>';
-      html += '<b>مكافأة التقويم الشفاف (ألاينر):</b> أول دعوة ناجحة: <b>🎁 المثبّت الشفاف (Retainer) هدية مجاناً</b>.';
+      html += '<b>حالات المثبّت / المنتهية:</b> المدعو يحصل على خصم حصري <b>15%</b> على المقدم (بدون خصم أقساط لصاحب الدعوة).<br>';
+      html += '<b>الحالات النشطة (تقويم ثابت):</b> المدعو <b>10%</b> • وصاحب الدعوة: 1 ← <b>قسط</b> | 2 ← <b>2 قسط</b> | 3 ← <b>3 أقساط + تنظيف</b>.<br>';
+      html += '<b>الحالات النشطة (Aligners):</b> المدعو <b>10%</b> • وصاحب الدعوة: <b>🎁 المثبّت الشفاف هدية مجاناً</b>.';
       html += '</div>';
 
       if (!list.length) {
@@ -8220,14 +8253,19 @@
         const isEarned = Boolean(rf.status && rf.status.indexOf('بدأ التقويم') === 0);
         const bCls = isEarned ? 'b-green' : (rf.status === 'جديد' ? 'b-red' : 'b-amber');
         const refEarnedCount = earnedByReferrer[rf.referrerRow] || 1;
-        const rewardTxt = rf.isAlignerReferrer ? 'المثبّت الشفاف (Retainer) هدية مجاناً' : getAmbassadorRewardByCount_(refEarnedCount);
-        const friendWaMsg = 'أهلاً يا ' + rf.friendName + ' 👋 منورنا بترشيح خاص من ' + rf.referrerName + '! كود خصم الـ 10% على مقدم التقويم (' + rf.voucherCode + ') مفعّل لعيادة ' + rf.preferredClinic + ' 🦷';
-        const refCongratsMsg = 'أهلاً يا ' + rf.referrerName + ' 🎉 مبروك! صاحبك ' + rf.friendName + ' بدأ رحلة التقويم معانا وبكده استحقيت مكافأة دعوة الأصدقاء: *' + rewardTxt + '* 🤍🦷';
+        const rfPct = Number(rf.discountPct) || (rf.isDebondedReferrer ? 15 : 10);
+        const rewardTxt = rf.isDebondedReferrer
+          ? 'شكراً لثقتك — خصم 15% للمدعو'
+          : (rf.isAlignerReferrer ? 'المثبّت الشفاف (Retainer) هدية مجاناً' : getAmbassadorRewardByCount_(refEarnedCount));
+        const friendWaMsg = 'أهلاً يا ' + rf.friendName + ' 👋 منورنا بترشيح خاص من ' + rf.referrerName + '! كود خصم الـ ' + rfPct + '% على مقدم التقويم (' + rf.voucherCode + ') مفعّل لعيادة ' + rf.preferredClinic + ' 🦷';
+        const refCongratsMsg = rf.isDebondedReferrer
+          ? ('أهلاً يا ' + rf.referrerName + ' 🤍 شكراً جداً لثقتك وترشيحك الجميل! صاحبك ' + rf.friendName + ' بدأ رحلة التقويم معانا واستفاد بخصم الـ 15% الحصري من دعوتك ✨🦷')
+          : ('أهلاً يا ' + rf.referrerName + ' 🎉 مبروك! صاحبك ' + rf.friendName + ' بدأ رحلة التقويم معانا وبكده استحقيت مكافأة دعوة الأصدقاء: *' + rewardTxt + '* 🤍🦷');
 
         html += '<div class="card" style="padding:11px 12px;">';
         html += '<div class="card-head"><div>';
         html += '<div class="card-name">👤 ' + esc(rf.friendName) + ' <span class="badge b-gray" style="font-size:10px;direction:ltr;">' + esc(rf.voucherCode) + '</span></div>';
-        html += '<div class="card-meta">🌟 من طرف: <b>' + esc(rf.referrerName) + '</b>' + (rf.isAlignerReferrer ? ' <span class="badge b-green" style="font-size:9.5px;">😁 ألاينر — مثبّت هدية</span>' : '') + ' • 🏥 ' + esc(rf.preferredClinic.replace(' Dental Clinic', '')) + ' • ' + esc(rf.date) + '</div>';
+        html += '<div class="card-meta">🌟 من طرف: <b>' + esc(rf.referrerName) + '</b>' + (rf.isDebondedReferrer ? ' <span class="badge b-amber" style="font-size:9.5px;">👑 خريج/مثبّت — 15% للمدعو</span>' : (rf.isAlignerReferrer ? ' <span class="badge b-green" style="font-size:9.5px;">😁 Aligners — مثبّت هدية</span>' : '')) + ' • 🏥 ' + esc(rf.preferredClinic.replace(' Dental Clinic', '')) + ' • ' + esc(rf.date) + '</div>';
         if (rf.note) html += '<div class="card-meta">📝 ' + esc(rf.note) + '</div>';
         html += '</div><span class="badge ' + bCls + '">' + esc(rf.status) + '</span></div>';
 
@@ -9020,7 +9058,7 @@
       }
 
       // احتفال فوري في وضع مبروك الفك أو عند وجود موافقة جديدة على قالب ألاينر
-      if (info && (info.status === 'مثبّت' || info.status === 'منتهي')) {
+      if (info && isDebondedStatus_(info.status)) {
         setTimeout(burstGoldConfetti_, 350);
       } else if (info && info.alignerPlan && info.alignerPlan.lastDecision && info.alignerPlan.lastDecision.indexOf('انتقل') !== -1) {
         const seenKey = 'vip_al_cel_' + token + '_' + (info.alignerPlan.lastDecisionDate || '');
@@ -9202,7 +9240,7 @@
       const info = window._vipInfo || {};
       if (defaultType && defaultType !== 'auto') {
         _milestoneType = defaultType;
-      } else if (info.status === 'مثبّت' || info.status === 'منتهي') {
+      } else if (isDebondedStatus_(info.status)) {
         _milestoneType = 'debond';
       } else if (info.alignerPlan) {
         _milestoneType = 'aligner';
@@ -9383,7 +9421,7 @@
           ctx.fillText('Dr.Mahmoud Azmy Orthodontics', 105, 1675);
           ctx.fillStyle = 'rgba(250, 245, 234, 0.82)';
           ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
-          ctx.fillText(curTkMs ? 'SCAN FOR 10% VIP OFFER  →' : 'SCAN TO BOOK YOUR SMILE  →', 105, 1730);
+          ctx.fillText(curTkMs ? (isDebondedStatus_(info.status) ? 'SCAN FOR 15% VIP OFFER  →' : 'SCAN FOR 10% VIP OFFER  →') : 'SCAN TO BOOK YOUR SMILE  →', 105, 1730);
           ctx.fillStyle = '#ffffff';
           drawRoundRectPath_(ctx, W - 266, 1590, 172, 172, 20);
           ctx.fill();
