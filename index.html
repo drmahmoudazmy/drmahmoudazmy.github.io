@@ -2270,7 +2270,7 @@
     }
 
     function getLocalCacheKey_(role) {
-      return 'ortho_app_cache_v83_' + String(role || 'esraa');
+      return 'ortho_app_cache_v85_' + String(role || 'esraa');
     }
 
     function saveLocalAppCache_(role, dataObj) {
@@ -2322,8 +2322,8 @@
 
     function logout() {
       localStorage.removeItem('ortho_app_auth');
-      localStorage.removeItem('ortho_app_cache_v83_doctor');
-      localStorage.removeItem('ortho_app_cache_v83_esraa');
+      localStorage.removeItem('ortho_app_cache_v85_doctor');
+      localStorage.removeItem('ortho_app_cache_v85_esraa');
       location.reload();
     }
 
@@ -3865,7 +3865,7 @@
             h += '<div class="alert-box alert-green">✅ تم ترحيل <b>' + res.attendedCount + '</b> مريض حاضر، وحماية <b>' + res.noShowCount + '</b> مريض غايب من الترحيل الخاطئ.</div>';
             h += '<div style="font-size:12.5px;font-weight:800;margin-bottom:8px;">📲 متابعة الغايبين (بضغطة واتساب):</div>';
             noShowList.forEach(function(ns) {
-              const msg = 'أهلاً يا ' + ns.name + ' 👋 افتقدناك النهارده في عيادة ' + ns.clinic + '، أتمنى تكون بخير! تقدر تحجز ميعاد بديل في أقرب وقت من هنا: ' + (ns.bookingUrl || 'https://sites.google.com/view/drmahmoudazmy');
+              const msg = 'أهلاً يا ' + ns.name + ' 👋 افتقدناك النهارده في عيادة ' + ns.clinic + '، أتمنى تكون بخير! تقدر تحجز ميعاد بديل في أقرب وقت من هنا: ' + (ns.bookingUrl || 'https://drmahmoudazmy.github.io/site.html');
               h += '<div class="card" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;">';
               h += '<span style="font-weight:800;">' + esc(ns.name) + '</span>';
               if (ns.waPhone) {
@@ -3957,9 +3957,28 @@
     // =====================================================================
     // المودالات (الروابط + كارت المريض الكامل + إضافة مريض + ربط مراجعة)
     // =====================================================================
+    function onMigrateSheetLinksToNewSite(btn) {
+      if (!confirm('تحديث جميع روابط Google Sites القديمة في شيت «العيادات والروابط» إلى روابط الموقع الجديد (drmahmoudazmy.github.io) تلقائياً؟')) return;
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري تحديث روابط الشيت...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          showToast((res && res.message) ? res.message : '✅ تم تحديث الروابط بنجاح');
+          closeModal();
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔄 تحديث روابط شيت «العيادات والروابط» للموقع الجديد'; }
+          handleErr(err);
+        })
+        .migrateSheetLinksToNewSite();
+    }
+
     function openQuickLinksModal() {
       const d = STATE.data;
       let html = '<div class="modal-head"><div style="font-size:16px;font-weight:800;">🔗 الروابط السريعة (نسخ بضغطة)</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      if (STATE.role === 'doctor') {
+        html += '<button class="btn btn-amber btn-full btn-sm" style="margin-bottom:10px;" onclick="onMigrateSheetLinksToNewSite(this)">🔄 تحديث روابط شيت «العيادات والروابط» للموقع الجديد</button>';
+      }
 
       if (d.generalLinks && d.generalLinks.length) {
         html += '<div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:6px;">📌 روابط التعليمات والموقع</div>';
@@ -4576,7 +4595,7 @@
             }
             return;
           }
-          showToast('✅ تم تعديل المدة إلى ' + newDur + ' دقيقة على الكالندر و Cal.com');
+          showToast((res && res.message) ? res.message : ('✅ تم تعديل المدة إلى ' + newDur + ' دقيقة على الكالندر و Cal.com'));
           loadData(false);
         })
         .withFailureHandler(handleErr)
@@ -4595,7 +4614,7 @@
       showToast('⏳ جاري إلغاء الميعاد وفتح الوقت على Cal.com...');
       google.script.run
         .withSuccessHandler(function(res) {
-          showToast(res && res.clearedSheet ? '✅ تم إلغاء الميعاد من الكالندر والشيت' : '✅ تم حذف الميعاد الزيادة فقط من الكالندر');
+          showToast((res && res.calCancelled ? '✅ تم إلغاء الميعاد من Cal.com والكالندر' : '✅ تم إلغاء الميعاد من الكالندر') + (res && res.clearedSheet ? ' والشيت' : ''));
           loadData(false);
         })
         .withFailureHandler(handleErr)
@@ -8348,13 +8367,13 @@
           ]
         },
         referralStats: { total: 1, earned: 0 },
-        bookingUrl: 'https://sites.google.com/view/drmahmoudazmy/perla',
+        bookingUrl: 'https://drmahmoudazmy.github.io/site.html?c=perla',
         mapsUrl: 'https://maps.google.com',
         reviewUrl: 'https://maps.google.com',
         clinicSecWa: '201000000000',
         photos: [],
-        afterBondingUrl: (STATE.data && STATE.data.afterBondingUrl) || 'https://sites.google.com/view/drmahmoudazmy/after-bonding',
-        retainerUrl: (STATE.data && STATE.data.retainerUrl) || 'https://sites.google.com/view/drmahmoudazmy/retainer',
+        afterBondingUrl: (STATE.data && STATE.data.afterBondingUrl) || 'https://drmahmoudazmy.github.io/site.html?g=after-bonding',
+        retainerUrl: (STATE.data && STATE.data.retainerUrl) || 'https://drmahmoudazmy.github.io/site.html?g=retainer',
         vipDesign: _vipDraft || getActiveVipDesign_(null)
       };
       if (STATE.data && STATE.data.patients) {
@@ -9549,8 +9568,8 @@
           { category: 'قبل (Before)', date: '2026-04-01', thumbUrl: makeDemoBeforeAfterSvg_(false) },
           { category: 'أحدث تطور ✨', date: '2026-12-01', thumbUrl: makeDemoBeforeAfterSvg_(true) }
         ],
-        afterBondingUrl: (STATE.data && STATE.data.afterBondingUrl) || 'https://sites.google.com/view/drmahmoudazmy/after-bonding',
-        retainerUrl: (STATE.data && STATE.data.retainerUrl) || 'https://sites.google.com/view/drmahmoudazmy/retainer',
+        afterBondingUrl: (STATE.data && STATE.data.afterBondingUrl) || 'https://drmahmoudazmy.github.io/site.html?g=after-bonding',
+        retainerUrl: (STATE.data && STATE.data.retainerUrl) || 'https://drmahmoudazmy.github.io/site.html?g=retainer',
         vipDesign: _vipDraft || getActiveVipDesign_(null)
       };
       if (!isPublicDemo && STATE.data && STATE.data.patients) {
