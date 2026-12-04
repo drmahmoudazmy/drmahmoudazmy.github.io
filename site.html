@@ -92,7 +92,7 @@
     /* Brand Logo — Transparent & Blended seamlessly into Obsidian Background */
     .brand-hero {
       text-align: center;
-      margin: 4px auto 8px;
+      margin: 4px auto 16px;
       position: relative;
     }
     .brand-logo-wrap {
@@ -132,30 +132,6 @@
       font-weight: 800;
     }
 
-    /* Clean Golden Smile Visual Stage (No technical title text) */
-    .align-stage {
-      margin: 12px 0 14px;
-      border-radius: 20px;
-      background: radial-gradient(circle at 50% 42%, rgba(212, 175, 55, 0.11) 0%, rgba(12, 11, 10, 0.92) 72%);
-      border: 1px solid rgba(212, 175, 55, 0.26);
-      padding: 8px 10px 10px;
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
-      position: relative;
-    }
-    #alignCanvas {
-      width: 100%;
-      height: 152px;
-      display: block;
-      border-radius: 14px;
-      touch-action: pan-y;
-    }
-    .align-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 6px;
-      padding: 0 2px;
-    }
     .align-pct-pill {
       padding: 2px 9px;
       border-radius: 999px;
@@ -167,41 +143,6 @@
       direction: ltr;
       white-space: nowrap;
     }
-    .align-range {
-      flex: 1;
-      -webkit-appearance: none;
-      appearance: none;
-      height: 6px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, rgba(212, 175, 55, 0.25), rgba(212, 175, 55, 0.85));
-      outline: none;
-    }
-    .align-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff7db, #d4af37);
-      border: 2px solid #0b0a09;
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.75);
-      cursor: pointer;
-    }
-    .align-replay-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 999px;
-      border: 1px solid rgba(212, 175, 55, 0.42);
-      background: rgba(212, 175, 55, 0.12);
-      color: var(--gold-soft);
-      font-size: 14px;
-      font-weight: 900;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .align-replay-btn:active { transform: scale(0.92); }
 
     /* Animated KPI Strip */
     .stats-grid {
@@ -655,16 +596,6 @@
           </div>
         </div>
 
-        <!-- 3) Clean Interactive Golden Smile Canvas (No label above it) -->
-        <div class="align-stage">
-          <canvas id="alignCanvas"></canvas>
-          <div class="align-controls">
-            <span class="align-pct-pill" id="alignPctLbl">100%</span>
-            <input id="alignRange" class="align-range" type="range" min="0" max="100" value="0" aria-label="درجة انتظام الابتسامة" />
-            <button class="align-replay-btn" id="alignReplayBtn" title="إعادة الحركة" onclick="replayAlignment()">↻</button>
-          </div>
-        </div>
-
         <!-- 4A) DEDICATED SINGLE-CLINIC MODE (?c=bendary / ?c=perla / etc.) -->
         <div id="soloClinicContainer" class="hidden"></div>
 
@@ -1104,187 +1035,6 @@
       document.getElementById('clinicModal').classList.remove('open');
     }
 
-    // 5) Golden Smile Interactive Particle Canvas (10 Harmonious Teeth + 320 Pearl/Gold Particles + Golden Archwire)
-    let _alignTarget = 1;
-    let _alignVal = 0;
-    let _alignAuto = true;
-    let _alignParticles = [];
-    let _alignPointer = { x: -999, y: -999, active: false };
-
-    function initAlignmentCanvas_() {
-      const cv = document.getElementById('alignCanvas');
-      if (!cv) return;
-      const ctx = cv.getContext('2d');
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      function buildParticles(W, H) {
-        _alignParticles = [];
-        const cx = W / 2;
-        const cy = H * 0.52;
-        const archW = Math.min(W * 0.84, 390);
-        const toothCount = 10;
-        const widths = [0.76, 0.84, 0.92, 0.92, 1.06, 1.06, 0.92, 0.92, 0.84, 0.76];
-        const sumW = widths.reduce(function(a, b) { return a + b; }, 0);
-        let acc = -archW / 2;
-
-        for (let t = 0; t < toothCount; t++) {
-          const tw = (widths[t] / sumW) * archW;
-          const txCenter = cx + acc + tw / 2;
-          const normX = (txCenter - cx) / (archW / 2);
-          const smileDrop = Math.pow(normX, 2) * -18;
-          const th = (t === 4 || t === 5 ? 44 : (t === 3 || t === 6 ? 39 : 34));
-          const tyCenter = cy + smileDrop;
-
-          const crowdX = (Math.sin(t * 2.7 + 1.1) * 18) + (t % 2 === 0 ? -7 : 7);
-          const crowdY = Math.cos(t * 3.1 + 0.5) * 26;
-          const crowdRot = Math.sin(t * 4.3) * 0.45;
-
-          const perTooth = 32;
-          for (let p = 0; p < perTooth; p++) {
-            const ang = (p / perTooth) * Math.PI * 2;
-            const rx = (tw * 0.41);
-            const ry = (th * 0.47);
-            const isBracket = (p % 11 === 0);
-            const lx = isBracket ? ((p % 2 === 0 ? -3 : 3)) : (Math.cos(ang) * rx * (0.86 + (p % 3) * 0.06));
-            const ly = isBracket ? 0 : (Math.sin(ang) * ry * (0.88 + (p % 2) * 0.08));
-
-            const gx = txCenter + lx;
-            const gy = tyCenter + ly;
-            const sx = txCenter + crowdX + (lx * Math.cos(crowdRot) - ly * Math.sin(crowdRot)) * 1.15;
-            const sy = tyCenter + crowdY + (lx * Math.sin(crowdRot) + ly * Math.cos(crowdRot)) * 1.15;
-
-            _alignParticles.push({
-              sx: sx, sy: sy,
-              gx: gx, gy: gy,
-              x: sx, y: sy,
-              size: isBracket ? 2.6 : (1.35 + (p % 3) * 0.45),
-              gold: isBracket || (p % 5 === 0),
-              phase: p * 0.4 + t
-            });
-          }
-          acc += tw;
-        }
-      }
-
-      function resize() {
-        const rect = cv.getBoundingClientRect();
-        const W = Math.max(280, Math.round(rect.width));
-        const H = 152;
-        cv.width = W * dpr;
-        cv.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        buildParticles(W, H);
-      }
-
-      resize();
-      window.addEventListener('resize', resize);
-
-      cv.addEventListener('pointermove', function(e) {
-        const r = cv.getBoundingClientRect();
-        _alignPointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
-      });
-      cv.addEventListener('pointerleave', function() { _alignPointer.active = false; });
-
-      const rangeEl = document.getElementById('alignRange');
-      const pctEl = document.getElementById('alignPctLbl');
-      if (rangeEl) {
-        rangeEl.addEventListener('input', function() {
-          _alignAuto = false;
-          _alignTarget = Number(this.value) / 100;
-        });
-      }
-
-      let frameTick = 0;
-      function draw() {
-        frameTick += 0.025;
-        const W = cv.width / dpr;
-        const H = cv.height / dpr;
-
-        if (_alignAuto) {
-          _alignVal += (1 - _alignVal) * 0.032;
-          if (_alignVal > 0.996) { _alignVal = 1; _alignAuto = false; }
-        } else {
-          _alignVal += (_alignTarget - _alignVal) * 0.14;
-        }
-
-        const pctInt = Math.round(_alignVal * 100);
-        if (pctEl) pctEl.textContent = pctInt + '%';
-        if (rangeEl && _alignAuto) rangeEl.value = pctInt;
-
-        ctx.clearRect(0, 0, W, H);
-
-        const glow = ctx.createRadialGradient(W / 2, H * 0.5, 12, W / 2, H * 0.5, W * 0.45);
-        glow.addColorStop(0, 'rgba(212, 175, 55, ' + (0.06 + _alignVal * 0.14) + ')');
-        glow.addColorStop(0.55, 'rgba(94, 163, 217, ' + (0.04 + _alignVal * 0.05) + ')');
-        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, W, H);
-
-        if (_alignVal > 0.25) {
-          const wireAlpha = Math.min(0.9, (_alignVal - 0.25) / 0.75);
-          const archW = Math.min(W * 0.86, 404);
-          ctx.beginPath();
-          ctx.moveTo(W / 2 - archW / 2, H * 0.52 - 18);
-          ctx.quadraticCurveTo(W / 2, H * 0.52 + 12, W / 2 + archW / 2, H * 0.52 - 18);
-          const wireGrad = ctx.createLinearGradient(W / 2 - archW / 2, 0, W / 2 + archW / 2, 0);
-          wireGrad.addColorStop(0, 'rgba(212, 175, 55, 0)');
-          wireGrad.addColorStop(0.2, 'rgba(243, 220, 152, ' + wireAlpha + ')');
-          wireGrad.addColorStop(0.5, 'rgba(255, 248, 220, ' + wireAlpha + ')');
-          wireGrad.addColorStop(0.8, 'rgba(243, 220, 152, ' + wireAlpha + ')');
-          wireGrad.addColorStop(1, 'rgba(212, 175, 55, 0)');
-          ctx.strokeStyle = wireGrad;
-          ctx.lineWidth = 1.8;
-          ctx.stroke();
-        }
-
-        const ease = _alignVal < 0.5
-          ? 2 * _alignVal * _alignVal
-          : 1 - Math.pow(-2 * _alignVal + 2, 2) / 2;
-
-        for (let i = 0; i < _alignParticles.length; i++) {
-          const pt = _alignParticles[i];
-          const shimmer = Math.sin(frameTick * 1.8 + pt.phase) * (1.2 - ease * 0.7);
-          let tx = pt.sx + (pt.gx - pt.sx) * ease + shimmer * 0.6;
-          let ty = pt.sy + (pt.gy - pt.sy) * ease + Math.cos(frameTick + pt.phase) * (1.0 - ease * 0.6);
-
-          if (_alignPointer.active) {
-            const dx = tx - _alignPointer.x;
-            const dy = ty - _alignPointer.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 48 && dist > 0.1) {
-              const push = (1 - dist / 48) * 11;
-              tx += (dx / dist) * push;
-              ty += (dy / dist) * push;
-            }
-          }
-
-          pt.x += (tx - pt.x) * 0.25;
-          pt.y += (ty - pt.y) * 0.25;
-
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-          if (pt.gold) {
-            ctx.fillStyle = 'rgba(243, 220, 152, ' + (0.55 + ease * 0.45) + ')';
-          } else {
-            ctx.fillStyle = 'rgba(255, 252, 244, ' + (0.48 + ease * 0.48) + ')';
-          }
-          ctx.fill();
-        }
-
-        requestAnimationFrame(draw);
-      }
-
-      requestAnimationFrame(draw);
-    }
-
-    function replayAlignment() {
-      _alignVal = 0;
-      _alignTarget = 1;
-      _alignAuto = true;
-      const r = document.getElementById('alignRange');
-      if (r) r.value = 0;
-    }
-
     function animateCounters_() {
       document.querySelectorAll('[data-count]').forEach(function(el) {
         const target = Number(el.getAttribute('data-count')) || 0;
@@ -1311,7 +1061,6 @@
         animateCounters_();
       }
       initTransparentLogo_();
-      initAlignmentCanvas_();
       loadLiveSiteData_();
     });
   </script>
