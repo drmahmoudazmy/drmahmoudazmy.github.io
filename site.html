@@ -585,32 +585,27 @@
       grid-template-columns: 1fr 1fr;
       gap: 7px;
     }
-    /* Luxury Patient Guides (?g=after-bonding & ?g=retainer) */
+    /* Luxury Patient Guides (?g=after-bonding & ?g=retainer) — Exact Original Text in Obsidian & Gold Theme */
     .guide-head-card {
-      background: linear-gradient(155deg, rgba(212, 175, 55, 0.16), rgba(16, 14, 11, 0.96) 65%);
-      border: 1.5px solid rgba(212, 175, 55, 0.45);
-      border-radius: 20px;
-      padding: 14px 14px 13px;
+      background: linear-gradient(155deg, rgba(212, 175, 55, 0.14), rgba(16, 14, 11, 0.96) 68%);
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      border-radius: 18px;
+      padding: 13px 14px 12px;
       text-align: center;
       margin-bottom: 10px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
-    }
-    .guide-head-ico {
-      font-size: 26px;
-      line-height: 1;
-      margin-bottom: 5px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
     }
     .guide-head-title {
-      font-size: 16.5px;
+      font-size: 17px;
       font-weight: 900;
       color: #ffffff;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
     .guide-head-sub {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
-      color: var(--gold-soft);
-      line-height: 1.5;
+      color: #cfc6b4;
+      line-height: 1.6;
     }
     .guide-switcher {
       display: grid;
@@ -639,73 +634,139 @@
     .guide-card {
       background: linear-gradient(160deg, rgba(26, 22, 16, 0.92), rgba(12, 11, 9, 0.97));
       border: 1px solid rgba(212, 175, 55, 0.28);
-      border-radius: 16px;
-      padding: 12px 13px;
-      margin-bottom: 9px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+      border-radius: 18px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
     }
     .guide-card.warn-card {
-      border-color: rgba(239, 68, 68, 0.42);
-      background: linear-gradient(160deg, rgba(45, 18, 18, 0.65), rgba(14, 11, 10, 0.96));
+      border-color: rgba(244, 63, 94, 0.38);
+      background: linear-gradient(160deg, rgba(46, 17, 23, 0.72), rgba(14, 10, 11, 0.96));
     }
-    .guide-card.ok-card {
-      border-color: rgba(34, 197, 94, 0.38);
-      background: linear-gradient(160deg, rgba(16, 38, 25, 0.62), rgba(12, 11, 10, 0.96));
+    .guide-card.amber-card {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(160deg, rgba(44, 31, 13, 0.72), rgba(15, 12, 9, 0.96));
     }
     .guide-card-title {
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 900;
       color: var(--gold-soft);
-      margin-bottom: 6px;
+      margin-bottom: 9px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .guide-card.warn-card .guide-card-title { color: #fca5a5; }
-    .guide-card.ok-card .guide-card-title { color: #86efac; }
-    .guide-ul {
-      margin: 0;
-      padding: 0 16px 0 0;
-      list-style: disc;
-      color: #e6dfd1;
-      font-size: 11.5px;
-      line-height: 1.65;
-    }
-    .guide-ul li {
-      margin-bottom: 4px;
-    }
-    .guide-ul li:last-child { margin-bottom: 0; }
-    .guide-ul b { color: #ffffff; font-weight: 800; }
-    .guide-schedule-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
       gap: 7px;
-      margin-top: 4px;
+      line-height: 1.45;
     }
-    .guide-phase-box {
-      background: rgba(212, 175, 55, 0.09);
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      border-radius: 12px;
-      padding: 9px 8px;
-      text-align: center;
+    .guide-card.warn-card .guide-card-title { color: #fda4af; }
+    .guide-card.amber-card .guide-card-title { color: #fcd34d; }
+    .g-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.75);
+      flex-shrink: 0;
     }
-    .guide-phase-big {
+    .guide-card.warn-card .g-dot { background: #fb7185; box-shadow: 0 0 8px rgba(251, 113, 133, 0.75); }
+    .guide-card.amber-card .g-dot { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.75); }
+    .guide-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .guide-item {
+      position: relative;
+      padding-right: 13px;
+      margin-bottom: 9px;
+      color: #e6dfd1;
+      font-size: 12px;
+      line-height: 1.68;
+      font-weight: 600;
+    }
+    .guide-item:last-child { margin-bottom: 0; }
+    .guide-item::before {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 9px;
+      width: 5px;
+      height: 5px;
+      border-radius: 2px;
+      background: var(--gold);
+    }
+    .guide-card.warn-card .guide-item::before { background: #fb7185; }
+    .guide-card.amber-card .guide-item::before { background: #f59e0b; }
+    .guide-item b { color: #ffffff; font-weight: 800; }
+    .guide-hl { color: var(--gold-soft); font-weight: 800; }
+    .food-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 7px 0 4px;
+    }
+    .food-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.36);
+      color: #fecdd3;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .retainer-step-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.032);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 14px;
+      padding: 10px 11px;
+      margin-bottom: 8px;
+    }
+    .retainer-step-box:last-child { margin-bottom: 0; }
+    .retainer-step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      font-size: 12.5px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      box-shadow: 0 3px 10px rgba(212, 175, 55, 0.3);
+    }
+    .retainer-step-title {
       font-size: 13px;
       font-weight: 900;
-      color: var(--gold-soft);
+      color: #ffffff;
       margin-bottom: 2px;
     }
-    .guide-phase-sub {
-      font-size: 10.5px;
-      color: #dfd7c7;
-      line-height: 1.4;
+    .retainer-step-desc {
+      font-size: 11.5px;
+      color: #d6cebe;
+      line-height: 1.6;
+      font-weight: 600;
+    }
+    .guide-contact-box {
+      text-align: center;
+      padding: 6px 2px 2px;
+    }
+    .guide-contact-lbl {
+      font-size: 11.5px;
       font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
     }
     .guide-back-bar {
       display: flex;
       gap: 7px;
-      margin-top: 10px;
+      margin-top: 9px;
     }
     .hidden { display: none !important; }
   </style>
@@ -954,6 +1015,7 @@
     let _activeGuideKey = '';
     let _isStandaloneGuideUrl = false;
     let _liveDataLoaded = false;
+    let _mainWhatsappUrl = '';
 
     function detectSoloSlug_() {
       const params = new URLSearchParams(window.location.search);
@@ -1012,11 +1074,21 @@
 
       document.title = isRetainer
         ? 'دليل المثبّت (Retainer) — Dr.Mahmoud Azmy'
-        : 'تعليمات ما بعد تركيب التقويم — Dr.Mahmoud Azmy';
+        : 'دليل العناية بالتقويم — Dr.Mahmoud Azmy';
       if (pill) {
         pill.textContent = isRetainer
-          ? 'دليل العناية بالمثبّت • Retainer Guide'
-          : 'تعليمات ما بعد التركيب • After-Bonding Guide';
+          ? 'تعليمات ما بعد فك التقويم • Retainer Care'
+          : 'تعليمات ما بعد تركيب التقويم • Braces Care';
+      }
+
+      // Resolve WhatsApp contact link (clinic secretary if opened from solo clinic, else main WhatsApp)
+      let waHref = _mainWhatsappUrl || '';
+      if (_activeSoloSlug && LIVE_CLINICS[_activeSoloSlug] && LIVE_CLINICS[_activeSoloSlug].secretaryWa) {
+        const cObj = LIVE_CLINICS[_activeSoloSlug];
+        const msg = isRetainer
+          ? ('أهلاً 👋 عندي استفسار بخصوص المثبّت (Retainer) — عيادة ' + cObj.name)
+          : ('أهلاً 👋 عندي استفسار أو طوارئ بخصوص التقويم — عيادة ' + cObj.name);
+        waHref = 'https://wa.me/' + cObj.secretaryWa + '?text=' + encodeURIComponent(msg);
       }
 
       let h = '';
@@ -1028,86 +1100,102 @@
 
       if (!isRetainer) {
         // ============================================================
-        // GUIDE 1: AFTER-BONDING INSTRUCTIONS (تعليمات ما بعد التركيب)
+        // GUIDE 1: دليل العناية بالتقويم (Braces Care) — EXACT ORIGINAL TEXT
         // ============================================================
         h += '<div class="guide-head-card">';
-        h += '<div class="guide-head-ico">🦷✨</div>';
-        h += '<div class="guide-head-title">ألف مبروك بداية رحلة ابتسامتك!</div>';
-        h += '<div class="guide-head-sub">التزامك بالتعليمات دي هيحمي التقويم ويخلّص رحلتك في أسرع وقت وبأفضل نتيجة.</div>';
+        h += '<div class="guide-head-title">دليل العناية بالتقويم</div>';
+        h += '<div class="guide-head-sub">التزامك بالتعليمات البسيطة دي بيحافظ على البراكت سليمة ويخلّص التقويم في أسرع وقت وبأفضل نتيجة.</div>';
         h += '</div>';
 
-        h += '<div class="guide-card">';
-        h += '<div class="guide-card-title"><span>⏳ أول 3 – 5 أيام بعد التركيب</span><span class="align-pct-pill">طبيعي تماماً</span></div>';
-        h += '<ul class="guide-ul">';
-        h += '<li>إحساس <b>شد بسيط أو حساسية عند المضغ</b> أول أيام طبيعي جداً، وده دليل إن الأسنان بدأت تتحرك في مسارها الصح.</li>';
-        h += '<li>التزم بـ <b>الأكل الطري والمشروبات الباردة</b> (زبادي، شوربة، مكرونة، بطاطس مهروسة) أول يومين لتقليل أي انزعاج.</li>';
-        h += '<li>لو حسّيت بأي احتكاك مع الخد أو الشفة: نشّف البراكت بقطنة وحط عليها قطعة صغيرة من <b>شمع التقويم (Ortho Wax)</b> هيريّحك فوراً.</li>';
-        h += '</ul></div>';
-
+        // Card 1: الأكل الممنوع
         h += '<div class="guide-card warn-card">';
-        h += '<div class="guide-card-title"><span>🚫 الأكل الممنوع (لحماية البراكتس)</span></div>';
-        h += '<ul class="guide-ul">';
-        h += '<li><b>المأكولات الناشفة والمقرمشة:</b> المكسرات، اللب، الفشار، العيش المحمص، المقرمشات الناشفة، والثلج.</li>';
-        h += '<li><b>المأكولات اللازقة:</b> اللبان، التوفي، الكراميل، والحلويات المطاطية.</li>';
-        h += '<li><b>ممنوع العضّ المباشر بالأسنان الأمامية</b> على التفاح، الجزر، الذرة، أو السندوتشات الناشفة — <b>قطّع الأكل لقطع صغيرة</b> وامضغ على الضروس الخلفية.</li>';
+        h += '<div class="guide-card-title"><span class="g-dot"></span><span>الأكل الممنوع (لحماية التقويم من الفك أو الكسر)</span></div>';
+        h += '<ul class="guide-list">';
+        h += '<li class="guide-item"><b>المقرمشات والأكل الناشف:</b>';
+        h += '<div class="food-pills-row">';
+        ['المكسرات', 'الشيبسي', 'الفشار', 'البقسماط', 'الفراخ المقرمشة'].forEach(function(item) {
+          h += '<span class="food-pill">' + item + '</span>';
+        });
+        h += '</div></li>';
+        h += '<li class="guide-item"><b>الأكل اللي بيلزق (Sticky):</b>';
+        h += '<div class="food-pills-row">';
+        ['اللبان', 'الطوفي', 'الجيلي كولا', 'الكراميل'].forEach(function(item) {
+          h += '<span class="food-pill">' + item + '</span>';
+        });
+        h += '</div></li>';
+        h += '<li class="guide-item"><b>بلاش قطم مباشر:</b> أي فاكهة ناشفة (زي التفاح أو الجزر) أو سندوتش ناشف يتقطّع قطع صغيرة ويتاكل على الضروس مش بالأسنان الأمامية.</li>';
         h += '</ul></div>';
 
-        h += '<div class="guide-card ok-card">';
-        h += '<div class="guide-card-title"><span>🪥 روتين التنظيف اليومي</span></div>';
-        h += '<ul class="guide-ul">';
-        h += '<li><b>غسيل الأسنان بعد كل وجبة</b> (3 مرات يومياً) بفرشاة تقويم ناعمة مع تنظيف أعلى وأسفل البراكتس وعند خط اللثة بزاوية مائلة.</li>';
-        h += '<li>استخدام <b>فرشاة ما بين الأسنان (Interdental Brush)</b> وخيط التقويم (<b>Superfloss</b>) أو جهاز التنظيف المائي يومياً قبل النوم.</li>';
-        h += '<li><b>مضمضة بالفلورايد</b> يومياً لحماية مينا الأسنان ومنع ظهور أي بقع بيضاء حول البراكتس.</li>';
-        h += '</ul></div>';
-
+        // Card 2: النظافة والراحة اليومية
         h += '<div class="guide-card">';
-        h += '<div class="guide-card-title"><span>⚡ إرشادات سريعة للطوارئ والمتابعة</span></div>';
-        h += '<ul class="guide-ul">';
-        h += '<li><b>براكت وقعت:</b> لو لسه ماسكة في السلك ومش بتشكّك سيبها مكانها وكُل أكل طري وتواصل معانا لتثبيتها.</li>';
-        h += '<li><b>سلك بيشك:</b> غطّي طرفه بقطعة شمع تقويم فوراً ولا تحاول شدّه بيدك.</li>';
-        h += '<li><b>الالتزام بدورة الـ 28 يوم:</b> حضورك في ميعاد المتابعة الشهري بانتظام يمنع أي تأخير في موعد الفك.</li>';
+        h += '<div class="guide-card-title"><span class="g-dot"></span><span>النظافة والراحة اليومية</span></div>';
+        h += '<ul class="guide-list">';
+        h += '<li class="guide-item"><b>أول 3-5 أيام:</b> طبيعي تحس بشد أو وجع خفيف وقت الأكل؛ خلي أكلك طري (شوربة، زبادي، مكرونة، بطاطس مهروسة) واستخدم مسكنك المعتاد عند اللزوم.</li>';
+        h += '<li class="guide-item"><b>غسيل الأسنان:</b> بعد كل وجبة بفرشاة التقويم، مع الفرشاة الصغيرة بين البراكت (Interdental Brush) أو الخيط المائي لحماية اللثة ومنع التصبغات.</li>';
+        h += '<li class="guide-item"><b>الشمع الطبي (Wax):</b> لو أي طرف بيحتك بالخد أو الشفايف، نشّف المكان وحط قطعة شمع صغيرة عليه لحد ما الفم يتعود.</li>';
+        h += '</ul></div>';
+
+        // Card 3: إمتى تتواصل معانا فوراً؟
+        h += '<div class="guide-card amber-card">';
+        h += '<div class="guide-card-title"><span class="g-dot"></span><span>إمتى تتواصل معانا فوراً؟</span></div>';
+        h += '<ul class="guide-list">';
+        h += '<li class="guide-item">لو <b>براكت اتفك</b> أو <b>سلك بيشوك</b> أو لاحظت أي جزء بيتحرك، ابعتلنا على واتساب فوراً عشان نرتبلك ميعاد سريع وما نأخرش خطة العلاج.</li>';
         h += '</ul></div>';
       } else {
         // ============================================================
-        // GUIDE 2: RETAINER GUIDE (دليل المثبّت بعد الفك)
+        // GUIDE 2: دليل المثبّت (Retainer) — EXACT ORIGINAL TEXT
         // ============================================================
         h += '<div class="guide-head-card">';
-        h += '<div class="guide-head-ico">😁👑</div>';
-        h += '<div class="guide-head-title">دليل العناية بالمثبّت (Retainer)</div>';
-        h += '<div class="guide-head-sub">المثبّت هو الضمان الحقيقي للحفاظ على ابتسامتك الجديدة ثابتة مدى الحياة.</div>';
+        h += '<div class="guide-head-title">دليل المثبّت (Retainer)</div>';
+        h += '<div class="guide-head-sub">مبروك الابتسامة الجديدة! التزامك بروتين التثبيت هو الضمان الحقيقي إن أسنانك تفضل ثابتة في مكانها مدى الحياة.</div>';
         h += '</div>';
 
+        // Card 1: روتين لبس المثبّت (3 خطوات مرقّمة)
         h += '<div class="guide-card">';
-        h += '<div class="guide-card-title"><span>🕒 جدول لبس المثبّت الشفاف</span><span class="align-pct-pill">مهم جداً</span></div>';
-        h += '<div class="guide-schedule-grid">';
-        h += '<div class="guide-phase-box"><div class="guide-phase-big">أول 3 – 6 شهور</div><div class="guide-phase-sub">لبس متواصل 20–22 ساعة يومياً (يتشال وقت الأكل والتنظيف فقط)</div></div>';
-        h += '<div class="guide-phase-box"><div class="guide-phase-big">بعد استقرار الحالة</div><div class="guide-phase-sub">لبس يومياً وقت النوم فقط (كل ليلة) للحفاظ على النتيجة</div></div>';
+        h += '<div class="guide-card-title"><span class="g-dot"></span><span>روتين لبس المثبّت</span></div>';
+
+        h += '<div class="retainer-step-box">';
+        h += '<span class="retainer-step-num">1</span>';
+        h += '<div><div class="retainer-step-title">أول سنة</div>';
+        h += '<div class="retainer-step-desc">يُلبس <span class="guide-hl">كل يوم لمدة 12 ساعة</span> في اليوم (من ضمنها ساعات النوم).</div></div>';
         h += '</div>';
-        h += '<div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;">• <b>لو عندك مثبّت ثابت خلف الأسنان (Fixed Retainer):</b> نظّف حواليه يومياً بالخيط والفرشاة، تجنّب العضّ المباشر على الأكل الناشف، وبلّغنا فوراً لو حسّيت إنه فك من أي سنة.</div>';
+
+        h += '<div class="retainer-step-box">';
+        h += '<span class="retainer-step-num">2</span>';
+        h += '<div><div class="retainer-step-title">التدرّج بعد السنة الأولى</div>';
+        h += '<div class="retainer-step-desc">يُلبس <span class="guide-hl">ليلة آه وليلة لأ</span> (يوم بعد يوم).</div></div>';
         h += '</div>';
 
-        h += '<div class="guide-card ok-card">';
-        h += '<div class="guide-card-title"><span>🫧 طريقة التنظيف الصحيحة</span></div>';
-        h += '<ul class="guide-ul">';
-        h += '<li>اغسل المثبّت يومياً بـ <b>ماء بارد أو فاتر فقط</b> وفرشاة أسنان ناعمة بدون معجون خشن عشان ما يتخدش ولا يصفرّ.</li>';
-        h += '<li>استخدم <b>أقراص تنظيف القوالب (Cleaning Tablets)</b> مرة أو مرتين أسبوعياً لإزالة أي رواسب والحفاظ على شفافيته.</li>';
-        h += '<li>اغسل أسنانك كويس قبل ما تلبس المثبّت بعد أي وجبة.</li>';
-        h += '</ul></div>';
+        h += '<div class="retainer-step-box">';
+        h += '<span class="retainer-step-num">3</span>';
+        h += '<div><div class="retainer-step-title">التثبيت المستمر</div>';
+        h += '<div class="retainer-step-desc">نتدرّج لحد ما نوصل لـ <span class="guide-hl">ليلة واحدة في الأسبوع</span> بشكل منتظم للحفاظ على النتيجة.</div></div>';
+        h += '</div>';
+        h += '</div>';
 
-        h += '<div class="guide-card warn-card">';
-        h += '<div class="guide-card-title"><span>⚠️ ممنوعات تحمي المثبّت من التلف والضياع</span></div>';
-        h += '<ul class="guide-ul">';
-        h += '<li><b>ممنوع المية السخنة أو المشروبات السخنة</b> (شاي / قهوة) وأنت لابسه — الحرارة بتغيّر مقاس البلاستيك وتبوّظ انطباقه.</li>';
-        h += '<li><b>ممنوع لفه في منديل أبداً!</b> أكبر سبب لضياع المثبّت هو نسيانه في منديل على الترابيزة — أول ما تشيله حطه في <b>العلبة بتاعته فوراً</b>.</li>';
-        h += '<li>ابعده عن الشمس والحرارة العالية (زي تابلوه العربية) وعن متناول الأطفال والحيوانات الأليفة.</li>';
-        h += '</ul></div>';
-
+        // Card 2: طريقة العناية والحفظ
         h += '<div class="guide-card">';
-        h += '<div class="guide-card-title"><span>📅 متابعة المثبّت (كل 3 شهور)</span></div>';
-        h += '<ul class="guide-ul">';
-        h += '<li>هات المثبّت معاك في كل زيارة متابعة عشان د. محمود يطمن على انطباقه وثبات الأسنان.</li>';
-        h += '<li><b>لو المثبّت ضاع، اتكسر، أو حسّيت إنه بقى ضيق فجأة:</b> تواصل معانا فوراً خلال <b>48 ساعة</b> عشان نعملك بديل قبل ما الأسنان تتحرك.</li>';
+        h += '<div class="guide-card-title"><span class="g-dot"></span><span>طريقة العناية والحفظ</span></div>';
+        h += '<ul class="guide-list">';
+        h += '<li class="guide-item"><b>وقت الأكل والشرب:</b> اقلع المثبّت قبل الأكل أو شرب أي مشروبات سخنة أو ملوّنة (المياه العادية فقط مسموحة وإنت لابسه).</li>';
+        h += '<li class="guide-item"><b>التنظيف اليومي:</b> اغسله يومياً بمياه باردة أو فاترة وفرشاة أسنان ناعمة — <b>ممنوع المياه السخنة نهائياً</b> عشان شكله ما يتغيرش.</li>';
+        h += '<li class="guide-item"><b>العلبة دايماً:</b> أول ما تقلعه حطه في علبته الخاصة فوراً، وبلاش تلفّه في منديل أبداً.</li>';
         h += '</ul></div>';
+
+        // Card 3: إمتى تتواصل معانا فوراً؟
+        h += '<div class="guide-card amber-card">';
+        h += '<div class="guide-card-title"><span class="g-dot"></span><span>إمتى تتواصل معانا فوراً؟</span></div>';
+        h += '<ul class="guide-list">';
+        h += '<li class="guide-item">لو <b>المثبّت ضاع أو اتشرخ أو حسّيت إنه بقى ضيّق</b> على أسنانك، ابعتلنا على واتساب فوراً عشان نتصرف قبل ما الأسنان تتحرك.</li>';
+        h += '</ul></div>';
+      }
+
+      // Direct WhatsApp contact box (matching original bottom section)
+      if (waHref) {
+        h += '<div class="guide-contact-box">';
+        h += '<div class="guide-contact-lbl">لأي استفسار أو طوارئ تواصل معنا مباشرة:</div>';
+        h += '<a class="cta-wa" href="' + escHtml_(waHref) + '" target="_blank" rel="noopener noreferrer">📲 تواصل معنا على واتساب</a>';
+        h += '</div>';
       }
 
       // Action bar at bottom of guide
@@ -1279,10 +1367,13 @@
         });
 
         if (data.mainWhatsappUrl) {
+          _mainWhatsappUrl = data.mainWhatsappUrl;
           const sw = document.getElementById('socWa');
           if (sw) sw.href = data.mainWhatsappUrl;
         }
-        if (_activeSoloSlug) {
+        if (_activeGuideKey) {
+          renderGuideView_(_activeGuideKey);
+        } else if (_activeSoloSlug) {
           renderSoloClinicView_(_activeSoloSlug);
         }
       })
