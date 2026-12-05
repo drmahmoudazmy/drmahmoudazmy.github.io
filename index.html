@@ -3817,7 +3817,7 @@
       const items = [];
       const seenRows = {};
       todayEvs.forEach(function(ev) {
-        const p = findPatientByTitle_(ev.title);
+        const p = (ev.patientRow ? (STATE.data.patients || []).find(function(x) { return x.row === ev.patientRow; }) : null) || findPatientByTitle_(ev.title);
         if (p && !seenRows[p.row]) {
           seenRows[p.row] = true;
           items.push({ row: p.row, name: p.name, time: ev.time, clinic: p.clinic, waPhone: p.waPhone, bookingUrl: p.bookingUrl, attended: true });
