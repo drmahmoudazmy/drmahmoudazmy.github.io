@@ -2270,7 +2270,7 @@
     }
 
     function getLocalCacheKey_(role) {
-      return 'ortho_app_cache_v85_' + String(role || 'esraa');
+      return 'ortho_app_cache_v86_' + String(role || 'esraa');
     }
 
     function saveLocalAppCache_(role, dataObj) {
@@ -2322,8 +2322,8 @@
 
     function logout() {
       localStorage.removeItem('ortho_app_auth');
-      localStorage.removeItem('ortho_app_cache_v85_doctor');
-      localStorage.removeItem('ortho_app_cache_v85_esraa');
+      localStorage.removeItem('ortho_app_cache_v86_doctor');
+      localStorage.removeItem('ortho_app_cache_v86_esraa');
       location.reload();
     }
 
@@ -2503,7 +2503,8 @@
       const alUrgent = isDoc ? (d.alignerLeads || []).filter(function(l) {
         return (l.status === 'بانتظار تقييم الدكتور') || l.needsFollowUp;
       }).length : 0;
-      const totalTasks = bRemaining + d.secretaryTasks.length + d.reviews.length + emCount + inqCount + newRefCount + alUrgent + alCheckCnt + fbCnt + ckCnt + pvCnt;
+      const labDueCnt = (isDoc && d.retainerLab && d.retainerLab.openOrders) ? d.retainerLab.openOrders.filter(function(o) { return o.isDueOrOverdue; }).length : 0;
+      const totalTasks = bRemaining + d.secretaryTasks.length + d.reviews.length + emCount + inqCount + newRefCount + alUrgent + alCheckCnt + fbCnt + ckCnt + pvCnt + labDueCnt;
 
       const bt = document.getElementById('badgeTasks');
       bt.textContent = totalTasks;
@@ -2537,6 +2538,7 @@
         html += '<button class="btn btn-blue btn-full" onclick="closeModal();openDrivePhotosSyncModal()">📸 مزامنة صور المرضى من Google Drive</button>';
         html += '<button class="btn btn-primary btn-full" onclick="closeModal();switchTab(\'stats\');STATE.statsView=\'planner\';renderStats();">⏱️ مخطط ساعات Cal.com (قاعدة الهارموني)</button>';
         html += '<button class="btn btn-green btn-full" onclick="closeModal();switchTab(\'stats\');STATE.statsView=\'finance\';renderStats();">💰 الحسابات وتقفيل العيادة اليوم</button>';
+        html += '<button class="btn btn-outline btn-full" onclick="closeModal();openRetainerLabConfigModal()">🧪 إعدادات معمل المثبّت (الرقم والأسعار)</button>';
       }
       html += '<button class="btn btn-primary btn-full" onclick="closeModal();openAddPatientModal()">➕ إضافة مريض جديد</button>';
       html += '<button class="btn btn-wa btn-full" onclick="closeModal();runSyncNow(null)">⚡ مزامنة فورية مع Cal.com الآن</button>';
@@ -2585,6 +2587,7 @@
         html += renderAlignerLeadsBanner_(d.alignerLeads || []);
         html += renderReferralsBanner_(d.referrals || []);
         html += renderPreVisitAlertsBanner_(d.preVisitCheckins || []);
+        html += renderRetainerLabBanner_(d.retainerLab, d.retainerLabConfig);
         html += renderCareKitOrdersBanner_(d.careKitOrders || []);
         html += renderPrivateFeedbacksBanner_(d.privateFeedbacks || []);
         html += renderInquiriesBanner_(d.inquiries || []);
@@ -3650,7 +3653,8 @@
         newStatus: '',
         paymentAmount: '',
         paymentMethod: 'كاش',
-        bracketIntact: true
+        bracketIntact: true,
+        labArches: 0
       };
       renderChairsideModal();
     }
@@ -3693,7 +3697,17 @@
       }
 
       if (!cs.isEmergency && cs.stepDone === 'Debonding') {
+        const lCfg = (STATE.data && STATE.data.retainerLabConfig) || { priceOneArch: 350, priceTwoArches: 700, deliveryDays: 3 };
         html += '<div class="alert-box alert-green">😁 فك تقويم! تحب تحوّل حالة المريض تلقائياً إلى <b>«مثبّت»</b>؟<div style="margin-top:6px;"><button class="btn btn-xs ' + (cs.newStatus === 'مثبّت' ? 'btn-primary' : 'btn-outline') + '" onclick="STATE.chairside.newStatus=(STATE.chairside.newStatus===\'مثبّت\'?\'\':\'مثبّت\');renderChairsideModal();">' + (cs.newStatus === 'مثبّت' ? '✅ نعم — تحويل لحالة مثبّت' : 'تحويل لحالة مثبّت') + '</button></div></div>';
+        if (STATE.role === 'doctor') {
+          html += '<div class="sub-box" style="border-color:var(--primary);">';
+          html += '<div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:6px;">🧪 طلب معمل المثبّت (يُخصم من الدفعة قبل 50/50 + تذكير بعد ' + (lCfg.deliveryDays || 3) + ' أيام):</div>';
+          html += '<div class="actions-row" style="margin-top:0;">';
+          html += '<button class="btn btn-xs ' + (cs.labArches === 0 ? 'btn-primary' : 'btn-outline') + '" onclick="STATE.chairside.labArches=0;renderChairsideModal();">بدون معمل</button>';
+          html += '<button class="btn btn-xs ' + (cs.labArches === 1 ? 'btn-primary' : 'btn-outline') + '" onclick="STATE.chairside.labArches=1;renderChairsideModal();">فك واحد (' + lCfg.priceOneArch + ' ج)</button>';
+          html += '<button class="btn btn-xs ' + (cs.labArches === 2 ? 'btn-primary' : 'btn-outline') + '" onclick="STATE.chairside.labArches=2;renderChairsideModal();">فكين (' + lCfg.priceTwoArches + ' ج)</button>';
+          html += '</div></div>';
+        }
       }
 
       if (!cs.isEmergency) {
@@ -3741,8 +3755,8 @@
       } else {
         STATE.chairside.isEmergency = false;
         STATE.chairside.stepDone = k;
-        if (k === 'Debonding') STATE.chairside.newStatus = 'مثبّت';
-        else STATE.chairside.newStatus = '';
+        if (k === 'Debonding') { STATE.chairside.newStatus = 'مثبّت'; STATE.chairside.labArches = 2; }
+        else { STATE.chairside.newStatus = ''; STATE.chairside.labArches = 0; }
       }
       renderChairsideModal();
     }
@@ -3761,13 +3775,14 @@
       showToast('⏳ جاري حفظ الجلسة...');
 
       google.script.run
-        .withSuccessHandler(function() {
+        .withSuccessHandler(function(res) {
           const p = cs.patient;
           const d = STATE.data;
           const needsBondingGuide = cs.stepDone === 'Upper Bonding' || cs.stepDone === 'Lower Bonding';
           const needsRetainerGuide = cs.stepDone === 'Debonding';
+          const labOrder = (res && res.labOrder) ? res.labOrder : null;
 
-          if (p.waPhone && (needsBondingGuide || needsRetainerGuide)) {
+          if ((p.waPhone && (needsBondingGuide || needsRetainerGuide)) || labOrder) {
             const vipCardSuffix = p.portalToken
               ? ('\n🌟 وده كارت المتابعة الشخصي (VIP) الخاص بك: ' + window.location.origin + window.location.pathname + '?p=' + encodeURIComponent(p.portalToken))
               : '';
@@ -3778,7 +3793,14 @@
 
             let doneHtml = '<div class="modal-head"><div style="font-size:16px;font-weight:800;color:var(--green);">✅ تم إنهاء الجلسة بنجاح!</div><button class="btn btn-outline btn-sm" onclick="closeModal();loadData(false);">إغلاق</button></div>';
             doneHtml += '<div class="alert-box alert-green">تم تحديث سجل <b>' + esc(p.name) + '</b> بنجاح' + (cs.paymentAmount ? ' + تسجيل دفعة ' + esc(cs.paymentAmount) + ' ج.م' : '') + '.</div>';
-            doneHtml += '<a class="btn btn-wa btn-full" style="margin-bottom:8px;" href="https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(msg) + '" target="_blank">' + btnLabel + '</a>';
+            if (labOrder) {
+              const labMsg = 'مساء الخير يا فندم 👋\nفي مقاسات مثبّت (Retainer) جاهزة للاستلام:\n• الحالة: ' + labOrder.patientName + ' (' + labOrder.archesLabel + ')\n• العيادة: ' + labOrder.clinic + (labOrder.mapsUrl ? ('\n• اللوكيشن: ' + labOrder.mapsUrl) : '') + '\nيا ريت حد يعدّي يستلمهم، وميعاد التسليم بالكتير خلال 3 أيام (يوم ' + labOrder.dueDateAr + '). شكراً جزيلاً 🦷';
+              const labHref = labOrder.labWa ? ('https://wa.me/' + labOrder.labWa + '?text=' + encodeURIComponent(labMsg)) : ('https://wa.me/?text=' + encodeURIComponent(labMsg));
+              doneHtml += '<a class="btn btn-primary btn-full" style="margin-bottom:8px;" href="' + labHref + '" target="_blank">🧪 إرسال للمعمل لاستلام المقاسات (' + esc(labOrder.archesLabel) + ' — ' + labOrder.labCost + ' ج)</a>';
+            }
+            if (p.waPhone && (needsBondingGuide || needsRetainerGuide)) {
+              doneHtml += '<a class="btn btn-wa btn-full" style="margin-bottom:8px;" href="https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(msg) + '" target="_blank">' + btnLabel + '</a>';
+            }
             if (needsRetainerGuide && p.reviewUrl) {
               const revMsg = buildGoogleReviewMessage_(p);
               doneHtml += '<a class="btn btn-amber btn-full" style="margin-bottom:8px;" href="https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(revMsg) + '" target="_blank">⭐ إرسال طلب تقييم Google Maps (لحظة الفك!)</a>';
@@ -3805,7 +3827,8 @@
           newStatus: cs.newStatus,
           paymentAmount: STATE.role === 'doctor' ? (Number(cs.paymentAmount) || 0) : 0,
           paymentMethod: cs.paymentMethod || 'كاش',
-          bracketIntact: cs.isEmergency ? undefined : Boolean(cs.bracketIntact)
+          bracketIntact: cs.isEmergency ? undefined : Boolean(cs.bracketIntact),
+          labArches: cs.isEmergency ? 0 : (Number(cs.labArches) || 0)
         });
     }
 
@@ -6773,7 +6796,23 @@
       h += '<div class="actions-row" style="margin-bottom:12px;">';
       h += '<button class="btn btn-primary btn-sm" onclick="openQuickPaymentPickerModal()">➕ تسجيل دفعة جديدة</button>';
       h += '<button class="btn btn-outline btn-sm" onclick="openClinicSharesModal()">⚙️ نسب العيادات (%)</button>';
+      h += '<button class="btn btn-outline btn-sm" onclick="openRetainerLabConfigModal()">🧪 المعمل</button>';
       h += '</div>';
+
+      // كارت حساب معمل المثبّت المستحق
+      const labData = STATE.data.retainerLab;
+      if (labData && (labData.unpaidTotal > 0 || (labData.openOrders && labData.openOrders.length > 0))) {
+        const lCfg = STATE.data.retainerLabConfig || { labName: 'معمل المثبّت' };
+        h += '<div class="card" style="border-color:var(--amber);background:var(--amber-bg);margin-bottom:12px;">';
+        h += '<div class="card-head" style="margin-bottom:6px;"><div>';
+        h += '<div style="font-size:13.5px;font-weight:900;color:var(--amber-txt);">🧪 حساب ' + esc(lCfg.labName) + ' المستحق: ' + labData.unpaidTotal.toLocaleString() + ' ج.م</div>';
+        h += '<div class="card-meta" style="color:var(--amber-txt);">' + labData.unpaidCount + ' طلب غير مسدد • ' + (labData.openOrders || []).length + ' تحت التسليم</div>';
+        h += '</div></div>';
+        if (labData.unpaidTotal > 0) {
+          h += '<button class="btn btn-green btn-full btn-sm" onclick="onMarkAllLabOrdersPaid(this)">✅ تم تحويل حساب المعمل (' + labData.unpaidTotal.toLocaleString() + ' ج.م) — تصفير</button>';
+        }
+        h += '</div>';
+      }
 
       // تفاصيل تحصيلات اليوم
       if (td.items && td.items.length) {
@@ -10385,6 +10424,114 @@
     function escJs(s) {
       return String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n').replace(/\r/g,'');
     }
+
+    // =====================================================================
+    // V8.6: رادار وإعدادات معمل المثبّت (Retainer Lab)
+    // =====================================================================
+    function renderRetainerLabBanner_(labData, labCfg) {
+      if (!labData || !labData.openOrders || !labData.openOrders.length) return '';
+      const cfg = labCfg || { labName: 'معمل المثبّت', labWa: '' };
+      let h = '<div class="alert-box alert-amber">';
+      h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;">';
+      h += '<span style="font-size:13px;font-weight:900;">🧪 متابعة معمل المثبّت (' + labData.openOrders.length + ' طلب)</span>';
+      h += '<button class="btn btn-outline btn-xs" onclick="openRetainerLabConfigModal()">⚙️ الإعدادات</button>';
+      h += '</div>';
+
+      labData.openOrders.forEach(function(o) {
+        const isUrgent = o.isDueOrOverdue;
+        const statusTxt = o.daysUntilDue < 0
+          ? ('🚨 متأخر ' + Math.abs(o.daysUntilDue) + ' يوم!')
+          : (o.daysUntilDue === 0 ? '🔔 ميعاد التسليم النهارده!' : ('⏳ باقي ' + o.daysUntilDue + ' يوم (تسليم ' + o.dueDate + ')'));
+        const labRemindMsg = 'مساء الخير 👋 بنفكّرك بمثبّت (Retainer) الحالة ' + o.name + ' (' + o.archesLabel + ') لعيادة ' + o.clinic + ' — ميعاد التسليم ' + o.dueDate + '، يا ريت تأكدلنا وقت التوصيل للعيادة 🦷';
+        const clinicRemindMsg = 'مساء الخير 👋 بخصوص مثبّت (Retainer) الحالة ' + o.name + ' في عيادة ' + o.clinic + ' — المفروض المعمل يسلّمه ' + (o.daysUntilDue <= 0 ? 'النهارده' : ('يوم ' + o.dueDate)) + '، أول ما يوصل يا ريت تبلغيني عشان ننسّق تسليمه للمريض 🦷';
+        const labHref = (o.labWa || cfg.labWa)
+          ? ('https://wa.me/' + (o.labWa || cfg.labWa) + '?text=' + encodeURIComponent(labRemindMsg))
+          : ('https://wa.me/?text=' + encodeURIComponent(labRemindMsg));
+
+        h += '<div style="background:var(--card);color:var(--text);border:1px solid ' + (isUrgent ? 'var(--red)' : 'var(--border)') + ';border-radius:10px;padding:9px 10px;margin-bottom:7px;">';
+        h += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">';
+        h += '<div><div style="font-weight:800;font-size:13px;">' + esc(o.name) + ' — <span style="color:var(--primary);">' + esc(o.archesLabel) + ' (' + o.labCost + ' ج)</span></div>';
+        h += '<div style="font-size:11px;color:var(--muted);">🏥 ' + esc(o.clinic) + ' • مقاس: ' + esc(o.orderDate) + '</div></div>';
+        h += '<span class="badge ' + (isUrgent ? 'b-red' : 'b-amber') + '">' + esc(statusTxt) + '</span>';
+        h += '</div>';
+        h += '<div class="actions-row" style="margin-top:7px;">';
+        h += '<a class="btn btn-wa btn-xs" href="' + labHref + '" target="_blank">📲 تذكير المعمل</a>';
+        if (o.clinicSecWa) {
+          h += '<a class="btn btn-blue btn-xs" href="https://wa.me/' + o.clinicSecWa + '?text=' + encodeURIComponent(clinicRemindMsg) + '" target="_blank">📲 تنبيه العيادة</a>';
+        }
+        h += '<button class="btn btn-green btn-xs" onclick="onMarkLabOrderDelivered(\'' + escJs(o.id) + '\')">✅ تم التسليم</button>';
+        h += '</div></div>';
+      });
+      h += '</div>';
+      return h;
+    }
+
+    function onMarkLabOrderDelivered(orderId) {
+      if (STATE.data && STATE.data.retainerLab && Array.isArray(STATE.data.retainerLab.openOrders)) {
+        STATE.data.retainerLab.openOrders = STATE.data.retainerLab.openOrders.filter(function(x) { return x.id !== orderId; });
+        saveLocalAppCache_(STATE.role, STATE.data);
+        renderAll();
+      }
+      showToast('✅ تم تأكيد استلام المثبّت من المعمل');
+      google.script.run
+        .withFailureHandler(function(err) { handleErr(err); loadData(false, true); })
+        .updateRetainerLabOrder(orderId, 'تم التسليم');
+    }
+
+    function onMarkAllLabOrdersPaid(btn) {
+      if (!confirm('تأكيد تحويل حساب المعمل المستحق وتصفير الرصيد؟')) return;
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري تقفيل حساب المعمل...');
+      google.script.run
+        .withSuccessHandler(function() {
+          showToast('✅ تم تسوية حساب المعمل بنجاح');
+          loadData(false);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .markLabOrdersPaid([]);
+    }
+
+    function openRetainerLabConfigModal() {
+      const cfg = (STATE.data && STATE.data.retainerLabConfig) || { labName: 'معمل المثبّت', labPhone: '', priceOneArch: 350, priceTwoArches: 700, deliveryDays: 3 };
+      let html = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🧪 إعدادات معمل المثبّت (Retainer Lab)</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      html += '<div class="field"><label>اسم المعمل</label><input id="labNameIn" class="input" value="' + escAttr(cfg.labName || 'معمل المثبّت') + '" /></div>';
+      html += '<div class="field"><label>رقم واتساب المعمل</label><input id="labPhoneIn" class="input" inputmode="tel" value="' + escAttr(cfg.labPhone || '') + '" placeholder="01xxxxxxxxx" /></div>';
+      html += '<div class="grid-2 field">';
+      html += '<div><label>سعر الفك الواحد (ج.م)</label><input id="labP1In" class="input" type="number" value="' + (cfg.priceOneArch || 350) + '" /></div>';
+      html += '<div><label>سعر الفكين (ج.م)</label><input id="labP2In" class="input" type="number" value="' + (cfg.priceTwoArches || 700) + '" /></div>';
+      html += '</div>';
+      html += '<div class="field"><label>مهلة التسليم (أيام)</label><input id="labDaysIn" class="input" type="number" min="1" max="14" value="' + (cfg.deliveryDays || 3) + '" /></div>';
+      html += '<button class="btn btn-primary btn-full" onclick="submitRetainerLabConfig(this)">💾 حفظ إعدادات المعمل</button>';
+      openModal(html);
+    }
+
+    function submitRetainerLabConfig(btn) {
+      const payload = {
+        labName: document.getElementById('labNameIn').value.trim(),
+        labPhone: document.getElementById('labPhoneIn').value.trim(),
+        priceOneArch: Number(document.getElementById('labP1In').value) || 350,
+        priceTwoArches: Number(document.getElementById('labP2In').value) || 700,
+        deliveryDays: Number(document.getElementById('labDaysIn').value) || 3
+      };
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري حفظ إعدادات المعمل...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (STATE.data && res && res.config) STATE.data.retainerLabConfig = res.config;
+          closeModal();
+          showToast('✅ تم حفظ إعدادات معمل المثبّت بنجاح');
+          loadData(false);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .saveRetainerLabConfig(payload);
+    }
+
   </script>
 </body>
 </html>
