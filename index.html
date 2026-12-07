@@ -2214,8 +2214,14 @@
         STATE.harmonyRatio = Math.round(savedRatio);
       }
       const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('admin') === '1') {
+        try { localStorage.removeItem('vip_saved_token'); } catch (e) {}
+      }
       const portalToken = urlParams.get('p');
       if (portalToken) {
+        if (!localStorage.getItem('ortho_app_auth')) {
+          try { localStorage.setItem('vip_saved_token', portalToken); } catch (e) {}
+        }
         openVipPatientPortal_(portalToken);
         return;
       }
@@ -2238,6 +2244,11 @@
             return;
           }
         } catch (e) {}
+      }
+      const savedVipToken = localStorage.getItem('vip_saved_token');
+      if (savedVipToken) {
+        openVipPatientPortal_(savedVipToken);
+        return;
       }
       document.getElementById('pinField').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') doLogin();
