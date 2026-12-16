@@ -7578,6 +7578,7 @@
       }
 
       if (effectiveCalc.totalMin > 0) {
+        const recEndStr = minToTimeInput_(recEndMin);
         h += '<div style="display:flex;align-items:center;gap:6px;margin-top:6px;">';
         h += '<span style="font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;">ابدأ الساعة:</span>';
         h += '<input type="time" class="input" style="padding:5px 7px;font-size:12px;max-width:120px;" value="' + escAttr(chosenStartStr) + '" onchange="onChangePlannedStart_(\'' + escJs(key) + '\', this.value)" />';
@@ -7587,6 +7588,12 @@
         h += '<span>🎯 افتح في Cal.com: <b>' + esc(startAr) + ' ← ' + esc(endAr) + '</b></span>';
         h += '<span>(' + fmtDurationAr_(effectiveCalc.totalMin) + ')</span>';
         h += '</div>';
+        if (STATE.role === 'doctor') {
+          h += '<div class="actions-row" style="margin-top:7px;">';
+          h += '<button class="btn btn-primary btn-xs" onclick="onQuickApplyCalOverride_(\'' + escJs(day.clinic) + '\',\'' + escJs(day.dateStr) + '\',\'' + escJs(chosenStartStr) + '\',\'' + escJs(recEndStr) + '\',\'' + escJs(day.dayLabel) + '\', this)">⚡ طبّق في Cal.com</button>';
+          h += '<button class="btn btn-outline btn-xs" onclick="openCalOverrideModal_(\'' + escJs(day.clinic) + '\',\'' + escJs(day.dateStr) + '\',\'' + escJs(chosenStartStr) + '\',\'' + escJs(recEndStr) + '\',\'' + escJs(day.dayLabel) + '\')">✏️ تعديل / قفل اليوم</button>';
+          h += '</div>';
+        }
       }
       h += '</div>';
       return h;
@@ -7705,6 +7712,7 @@
           }
 
           if (effectiveCalc.totalMin > 0) {
+            const recEndStr = minToTimeInput_(recEndMin);
             h += '<div style="display:flex;align-items:center;gap:6px;margin-top:6px;">';
             h += '<span style="font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;">اختار بداية على مزاجك:</span>';
             h += '<input type="time" class="input" style="padding:5px 7px;font-size:12px;max-width:125px;" value="' + escAttr(chosenStartStr) + '" onchange="onChangePlannedStart_(\'' + escJs(key) + '\', this.value)" />';
@@ -7713,6 +7721,10 @@
             h += '<div class="harmony-window-pill">';
             h += '<span>🎯 افتح في Cal.com: <b>' + esc(startAr) + ' ← ' + esc(endAr) + '</b></span>';
             h += '<span>(' + fmtDurationAr_(effectiveCalc.totalMin) + ')</span>';
+            h += '</div>';
+            h += '<div class="actions-row" style="margin-top:7px;">';
+            h += '<button class="btn btn-primary btn-xs" onclick="onQuickApplyCalOverride_(\'' + escJs(day.clinic) + '\',\'' + escJs(day.dateStr) + '\',\'' + escJs(chosenStartStr) + '\',\'' + escJs(recEndStr) + '\',\'' + escJs(day.dayLabel) + '\', this)">⚡ طبّق في Cal.com الآن</button>';
+            h += '<button class="btn btn-outline btn-xs" onclick="openCalOverrideModal_(\'' + escJs(day.clinic) + '\',\'' + escJs(day.dateStr) + '\',\'' + escJs(chosenStartStr) + '\',\'' + escJs(recEndStr) + '\',\'' + escJs(day.dayLabel) + '\')">✏️ تعديل / قفل اليوم</button>';
             h += '</div>';
           }
           h += '</div>';
@@ -7741,7 +7753,9 @@
           h += '<div style="font-size:12px;line-height:1.6;">';
           h += 'متوسط الشغل الفعلي: <b>' + fmtDurationAr_(ca.avgWorkMinPerDay) + '</b> &nbsp;|&nbsp; المفتوح حالياً: <b>' + fmtDurationAr_(ca.typicalOpenMin) + '</b><br>';
           h += 'المطلوب (' + ratio + '/' + bufPct + '): <b style="color:var(--primary);">' + fmtDurationAr_(calc.totalMin) + '</b> <span style="color:var(--muted);">(مثال: ' + esc(startStr) + ' ← ' + esc(recEndStr) + ')</span>';
-          h += '</div></div>';
+          h += '</div>';
+          h += '<div class="actions-row" style="margin-top:7px;"><button class="btn btn-outline btn-xs" onclick="openCalScheduleManagerModal_(\'' + escJs(ca.clinic) + '\')">🗓️ تعديل جدول Cal.com الأسبوعي والـ Overrides</button></div>';
+          h += '</div>';
         });
       }
 
@@ -7756,9 +7770,10 @@
         h += '<div class="card" style="border-color:var(--green);background:var(--green-bg);padding:10px 12px;">';
         h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">';
         h += '<div style="font-size:12px;font-weight:800;color:var(--green-txt);">⚡ مربوط بـ Cal.com API مباشرة (' + st.mappedCount + '/' + st.totalClinics + ' عيادات • ' + esc(st.apiVersion) + ')</div>';
-        h += '<div style="display:flex;gap:5px;">';
-        h += '<button class="btn btn-primary btn-xs" onclick="onRefreshCalAvailability(this)">🔄 تحديث الساعات</button>';
-        h += '<button class="btn btn-outline btn-xs" onclick="openCalApiKeyModal()">⚙️ المفتاح</button>';
+        h += '<div style="display:flex;gap:5px;flex-wrap:wrap;">';
+        h += '<button class="btn btn-primary btn-xs" onclick="openCalScheduleManagerModal_(\'\')">🗓️ تعديل الجداول</button>';
+        h += '<button class="btn btn-outline btn-xs" onclick="onRefreshCalAvailability(this)">🔄</button>';
+        h += '<button class="btn btn-outline btn-xs" onclick="openCalApiKeyModal()">⚙️</button>';
         h += '</div></div>';
         h += '<div style="font-size:11px;color:var(--green-txt);margin-top:4px;opacity:0.9;">الساعات المفتوحة والـ Date Overrides تتقرأ أوتوماتيك من Cal.com لكل يوم.</div>';
         h += '</div>';
@@ -7776,6 +7791,245 @@
         h += '</div></div>';
       }
       return h;
+    }
+
+
+    // =====================================================================
+    // V9.0: التحكم المباشر في Cal.com Date Overrides والـ Weekly Availability
+    // =====================================================================
+    let _calSchedState = null;
+
+    function onQuickApplyCalOverride_(clinic, dateStr, startHHMM, endHHMM, dayLabel, btn) {
+      const startAr = formatMinAr_(timeInputToMin_(startHHMM, 15 * 60));
+      const endAr = formatMinAr_(timeInputToMin_(endHHMM, 21 * 60));
+      if (!confirm('تطبيق الساعات دي مباشرة في Cal.com؟\n🏥 ' + clinic + '\n📅 ' + (dayLabel || dateStr) + '\n🕒 ' + startAr + ' ← ' + endAr)) return;
+      const origTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التحديث...'; }
+      showToast('⏳ جاري تحديث Cal.com...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+          showToast((res && res.message) ? res.message : '✅ تم التحديث في Cal.com!');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+          handleErr(err);
+        })
+        .setCalDateOverride({
+          clinic: clinic,
+          dateStr: dateStr,
+          mode: 'open',
+          startTime: startHHMM,
+          endTime: endHHMM
+        });
+    }
+
+    function openCalOverrideModal_(clinic, dateStr, startHHMM, endHHMM, dayLabel) {
+      const clinics = (STATE.data && STATE.data.clinics) || [];
+      const chosenClinic = clinic || (clinics[0] ? clinics[0].name : '');
+      const chosenDate = dateStr || (STATE.data ? STATE.data.todayStr : '');
+      const stVal = startHHMM || '15:00';
+      const enVal = endHHMM || '21:00';
+
+      const opts = clinics.map(function(c) {
+        return '<option value="' + escAttr(c.name) + '" ' + (c.name === chosenClinic ? 'selected' : '') + '>' + esc(c.name.replace(' Dental Clinic', '')) + '</option>';
+      }).join('');
+
+      let html = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">⚡ تعديل ساعات يوم في Cal.com</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      html += '<div class="field"><label>العيادة</label><select id="calOvClinic">' + opts + '</select></div>';
+      html += '<div class="field"><label>التاريخ' + (dayLabel ? (' (' + esc(dayLabel) + ')') : '') + '</label><input id="calOvDate" class="input" type="date" value="' + escAttr(chosenDate) + '" /></div>';
+      html += '<div class="grid-2 field">';
+      html += '<div><label>من الساعة</label><input id="calOvStart" class="input" type="time" value="' + escAttr(stVal) + '" /></div>';
+      html += '<div><label>إلى الساعة</label><input id="calOvEnd" class="input" type="time" value="' + escAttr(enVal) + '" /></div>';
+      html += '</div>';
+      html += '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" onclick="submitCalOverrideModal_(\'open\', this)">✅ حفظ الساعات لهذا اليوم في Cal.com</button>';
+      html += '<div class="actions-row">';
+      html += '<button class="btn btn-red btn-sm" onclick="submitCalOverrideModal_(\'close\', this)">🚫 قفل اليوم بالكامل (إجازة)</button>';
+      html += '<button class="btn btn-outline btn-sm" onclick="submitCalOverrideModal_(\'reset\', this)">↩️ الرجوع للجدول الأسبوعي</button>';
+      html += '</div>';
+      openModal(html);
+    }
+
+    function submitCalOverrideModal_(mode, btn) {
+      const clinic = document.getElementById('calOvClinic').value;
+      const dateStr = document.getElementById('calOvDate').value;
+      const startTime = document.getElementById('calOvStart').value;
+      const endTime = document.getElementById('calOvEnd').value;
+      if (!clinic || !dateStr) { showToast('⚠️ اختر العيادة والتاريخ'); return; }
+      if (mode === 'open' && (!startTime || !endTime || endTime <= startTime)) {
+        showToast('⚠️ تأكد أن وقت النهاية بعد وقت البداية');
+        return;
+      }
+      if (mode === 'close' && !confirm('قفل يوم ' + dateStr + ' بالكامل في Cal.com لعيادة ' + clinic + '؟')) return;
+      if (mode === 'reset' && !confirm('حذف الـ Date Override ليوم ' + dateStr + ' والرجوع للجدول الأسبوعي؟')) return;
+
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري التعديل مباشرة في Cal.com...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم التحديث في Cal.com!');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .setCalDateOverride({
+          clinic: clinic,
+          dateStr: dateStr,
+          mode: mode,
+          startTime: startTime,
+          endTime: endTime
+        });
+    }
+
+    function openCalScheduleManagerModal_(clinicName) {
+      const clinics = (STATE.data && STATE.data.clinics) || [];
+      const chosen = clinicName || (clinics[0] ? clinics[0].name : '');
+      if (!chosen) return;
+      _calSchedState = { clinic: chosen, loading: true, details: null, error: '' };
+      renderCalScheduleManagerModal_();
+      loadCalScheduleManagerClinic_(chosen);
+    }
+
+    function loadCalScheduleManagerClinic_(clinicName) {
+      _calSchedState = { clinic: clinicName, loading: true, details: null, error: '' };
+      renderCalScheduleManagerModal_();
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!_calSchedState || _calSchedState.clinic !== clinicName) return;
+          _calSchedState.loading = false;
+          _calSchedState.details = res;
+          renderCalScheduleManagerModal_();
+        })
+        .withFailureHandler(function(err) {
+          if (!_calSchedState || _calSchedState.clinic !== clinicName) return;
+          _calSchedState.loading = false;
+          _calSchedState.error = (err && err.message) ? err.message : 'تعذر قراءة جدول العيادة';
+          renderCalScheduleManagerModal_();
+        })
+        .getCalClinicScheduleDetails(clinicName);
+    }
+
+    function renderCalScheduleManagerModal_() {
+      const st = _calSchedState;
+      if (!st) return;
+      const clinics = (STATE.data && STATE.data.clinics) || [];
+      const opts = clinics.map(function(c) {
+        return '<option value="' + escAttr(c.name) + '" ' + (c.name === st.clinic ? 'selected' : '') + '>' + esc(c.name.replace(' Dental Clinic', '')) + '</option>';
+      }).join('');
+
+      let html = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🗓️ إدارة جداول Cal.com المباشرة</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      html += '<div class="field"><label>اختر العيادة</label><select onchange="loadCalScheduleManagerClinic_(this.value)">' + opts + '</select></div>';
+
+      if (st.loading) {
+        html += '<div class="loader" style="padding:24px;">⏳ جاري قراءة جدول ' + esc(st.clinic.replace(' Dental Clinic', '')) + ' من Cal.com...</div>';
+        openModal(html);
+        return;
+      }
+
+      if (st.error) {
+        html += '<div class="alert-box alert-red">⚠️ ' + esc(st.error) + '</div>';
+        openModal(html);
+        return;
+      }
+
+      const d = st.details;
+      if (!d) return;
+
+      if (d.sharedClinics && d.sharedClinics.length > 1) {
+        html += '<div class="alert-box alert-amber" style="font-size:11.5px;">⚠️ تنبيه: الجدول <b>' + esc(d.scheduleName) + '</b> مشترك بين: ' + esc(d.sharedClinics.map(function(x) { return x.replace(' Dental Clinic', ''); }).join(' • ')) + '</div>';
+      } else {
+        html += '<div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:8px;">📌 جدول Cal.com: <b>' + esc(d.scheduleName) + '</b></div>';
+      }
+
+      // 1) Weekly Availability
+      html += '<div class="sub-box">';
+      html += '<div style="font-size:12.5px;font-weight:800;color:var(--primary);margin-bottom:8px;">📆 الساعات الأسبوعية الثابتة (Weekly Availability)</div>';
+      (d.weeklyDays || []).forEach(function(day, idx) {
+        html += '<div style="display:flex;align-items:center;gap:6px;margin-bottom:7px;">';
+        html += '<label style="display:flex;align-items:center;gap:5px;min-width:74px;font-size:12px;font-weight:800;margin:0;cursor:pointer;">';
+        html += '<input type="checkbox" ' + (day.enabled ? 'checked' : '') + ' onchange="_calSchedState.details.weeklyDays[' + idx + '].enabled=this.checked;renderCalScheduleManagerModal_();" />';
+        html += '<span>' + esc(day.dayAr) + '</span></label>';
+        if (day.enabled) {
+          html += '<input type="time" class="input" style="padding:5px 6px;font-size:12px;flex:1;" value="' + escAttr(day.startTime) + '" onchange="_calSchedState.details.weeklyDays[' + idx + '].startTime=this.value" />';
+          html += '<span style="font-size:11px;color:var(--muted);">←</span>';
+          html += '<input type="time" class="input" style="padding:5px 6px;font-size:12px;flex:1;" value="' + escAttr(day.endTime) + '" onchange="_calSchedState.details.weeklyDays[' + idx + '].endTime=this.value" />';
+        } else {
+          html += '<span style="font-size:11.5px;color:var(--muted);flex:1;">مغلق</span>';
+        }
+        html += '</div>';
+      });
+      html += '<button class="btn btn-primary btn-full btn-sm" style="margin-top:6px;" onclick="saveCalWeeklyFromModal_(this)">💾 حفظ الجدول الأسبوعي في Cal.com</button>';
+      html += '</div>';
+
+      // 2) Active Upcoming Date Overrides
+      html += '<div class="sub-box">';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">';
+      html += '<span style="font-size:12.5px;font-weight:800;color:var(--primary);">⚡ الـ Date Overrides القادمة (' + (d.upcomingOverrides || []).length + ')</span>';
+      html += '<button class="btn btn-primary btn-xs" onclick="openCalOverrideModal_(\'' + escJs(d.clinic) + '\', \'\', \'15:00\', \'21:00\', \'\')">+ إضافة يوم</button>';
+      html += '</div>';
+      if (!d.upcomingOverrides || !d.upcomingOverrides.length) {
+        html += '<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:6px;">لا توجد استثناءات قادمة — العيادة شغالة بالجدول الأسبوعي.</div>';
+      } else {
+        d.upcomingOverrides.forEach(function(ov) {
+          html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:7px 9px;margin-bottom:6px;">';
+          html += '<div><div style="font-size:12px;font-weight:800;">' + esc(ov.dayLabel) + '</div><div style="font-size:11px;color:' + (ov.isUnavailable ? 'var(--red-txt)' : 'var(--muted)') + ';font-weight:700;">' + esc(ov.labelAr) + '</div></div>';
+          html += '<div style="display:flex;gap:4px;">';
+          html += '<button class="btn btn-outline btn-xs" onclick="openCalOverrideModal_(\'' + escJs(d.clinic) + '\',\'' + escJs(ov.date) + '\',\'' + escJs(ov.isUnavailable ? '15:00' : ov.startTime) + '\',\'' + escJs(ov.isUnavailable ? '21:00' : ov.endTime) + '\',\'' + escJs(ov.dayLabel) + '\')">✏️</button>';
+          html += '<button class="btn btn-red btn-xs" onclick="quickResetCalOverride_(\'' + escJs(d.clinic) + '\',\'' + escJs(ov.date) + '\', this)">🗑️</button>';
+          html += '</div></div>';
+        });
+      }
+      html += '</div>';
+
+      openModal(html);
+    }
+
+    function saveCalWeeklyFromModal_(btn) {
+      if (!_calSchedState || !_calSchedState.details) return;
+      const d = _calSchedState.details;
+      if (!confirm('حفظ الجدول الأسبوعي الجديد لـ ' + d.scheduleName + ' في Cal.com؟')) return;
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري حفظ الجدول الأسبوعي في Cal.com...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) btn.disabled = false;
+          showToast((res && res.message) ? res.message : '✅ تم الحفظ في Cal.com');
+          loadData(true);
+          loadCalScheduleManagerClinic_(d.clinic);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .saveCalWeeklyAvailability({
+          clinic: d.clinic,
+          days: d.weeklyDays
+        });
+    }
+
+    function quickResetCalOverride_(clinic, dateStr, btn) {
+      if (!confirm('حذف الاستثناء ليوم ' + dateStr + ' والرجوع للجدول الأسبوعي؟')) return;
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري حذف الاستثناء...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          showToast((res && res.message) ? res.message : '✅ تم الحذف');
+          loadData(true);
+          loadCalScheduleManagerClinic_(clinic);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .setCalDateOverride({
+          clinic: clinic,
+          dateStr: dateStr,
+          mode: 'reset'
+        });
     }
 
     function openCalApiKeyModal() {
