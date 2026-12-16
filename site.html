@@ -777,23 +777,23 @@
     .cal-modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.80);
+      background: rgba(0, 0, 0, 0.85);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       z-index: 120;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 6px;
     }
     .cal-modal-bg.open { display: flex; }
     .cal-modal-sheet {
       width: 100%;
       max-width: 620px;
-      height: min(89dvh, 740px);
+      height: min(96dvh, 820px);
       background: #0d0c0a;
       border: 1px solid rgba(212, 175, 55, 0.48);
-      border-radius: 22px;
+      border-radius: 20px;
       box-shadow: 0 26px 70px rgba(0, 0, 0, 0.88);
       display: flex;
       flex-direction: column;
@@ -805,7 +805,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 11px 13px;
+      padding: 8px 12px;
       background: linear-gradient(160deg, #181510, #0f0e0c);
       border-bottom: 1px solid rgba(212, 175, 55, 0.24);
       flex-shrink: 0;
@@ -878,7 +878,7 @@
     }
     @keyframes calSpin { to { transform: rotate(360deg); } }
     .cal-modal-foot {
-      padding: 8px 12px;
+      padding: 6px 10px;
       background: #12100d;
       border-top: 1px solid rgba(212, 175, 55, 0.22);
       display: flex;
@@ -1666,7 +1666,7 @@
       const s = String(rawUrl || '').trim();
       if (!s) return '';
       const sep = s.indexOf('?') === -1 ? '?' : '&';
-      return s + sep + 'embed=inline&theme=dark&layout=month_view';
+      return s + sep + 'embed=inline&theme=dark&layout=month_view&hideEventTypeDetails=true';
     }
 
     function openCalEmbed(slug, kind) {
