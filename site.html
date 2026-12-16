@@ -846,12 +846,12 @@
       flex: 1;
       min-height: 0;
       background: #0f0f10;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
-    .cal-frame {
+    .cal-inline-host {
       width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
+      min-height: 100%;
       background: #0f0f10;
     }
     .cal-loader {
@@ -1188,7 +1188,7 @@
           <div class="cal-spinner"></div>
           <div id="calLoaderTxt">جاري تحميل المواعيد المتاحة...</div>
         </div>
-        <iframe class="cal-frame" id="calIframe" title="حجز الميعاد" allow="payment; clipboard-write; fullscreen"></iframe>
+        <div class="cal-inline-host" id="calInlineHost"></div>
         <div class="cal-wl-pane hidden" id="calWaitlistPane"></div>
       </div>
       <div class="cal-modal-foot" id="calModalFoot">
@@ -1661,12 +1661,45 @@
     }
 
 
-    // 5) In-Site Cal.com Embed + Built-in Waitlist
-    function buildCalEmbedUrl_(rawUrl) {
+    // 5) In-Site Cal.com Official Embed (hideEventTypeDetails: true) + Built-in Waitlist
+    let _calEmbedCounter = 0;
+
+    function ensureCalEmbedLib_() {
+      if (window.Cal && window.Cal.loaded) return;
+      (function (C, A, L) {
+        var p = function (a, ar) { a.q.push(ar); };
+        var d = C.document;
+        C.Cal = C.Cal || function () {
+          var cal = C.Cal;
+          var ar = arguments;
+          if (!cal.loaded) {
+            cal.ns = {};
+            cal.q = cal.q || [];
+            d.head.appendChild(d.createElement("script")).src = A;
+            cal.loaded = true;
+          }
+          if (ar[0] === L) {
+            var api = function () { p(api, arguments); };
+            var namespace = ar[1];
+            api.q = api.q || [];
+            if (typeof namespace === "string") {
+              cal.ns[namespace] = cal.ns[namespace] || api;
+              p(cal.ns[namespace], ar);
+              p(cal, ["initNamespace", namespace]);
+            } else {
+              p(cal, ar);
+            }
+            return;
+          }
+          p(cal, ar);
+        };
+      })(window, "https://app.cal.com/embed/embed.js", "init");
+    }
+
+    function extractCalLinkPath_(rawUrl) {
       const s = String(rawUrl || '').trim();
-      if (!s) return '';
-      const sep = s.indexOf('?') === -1 ? '?' : '&';
-      return s + sep + 'embed=inline&theme=dark&layout=month_view&hideEventTypeDetails=true';
+      const m = s.match(/https?:\/\/(?:app\.)?cal\.com\/([^?#]+)/i);
+      return m ? m[1].replace(/^\/+|\/+$/g, '') : '';
     }
 
     function openCalEmbed(slug, kind) {
@@ -1690,7 +1723,7 @@
       const extEl = document.getElementById('calExtLink');
       const loader = document.getElementById('calLoader');
       const loaderTxt = document.getElementById('calLoaderTxt');
-      const iframe = document.getElementById('calIframe');
+      const host = document.getElementById('calInlineHost');
       const wlPane = document.getElementById('calWaitlistPane');
       const wlBtn = document.getElementById('calWlToggleBtn');
 
@@ -1700,7 +1733,7 @@
       if (wlBtn) wlBtn.textContent = '⏳ لم تجد ميعاداً مناسباً؟ سجّل في قائمة الانتظار';
       if (loader) loader.classList.remove('hidden');
       if (loaderTxt) loaderTxt.textContent = 'جاري تحميل المواعيد المتاحة...';
-      if (iframe) iframe.src = 'about:blank';
+      if (host) host.innerHTML = '';
       if (extEl) extEl.classList.add('hidden');
       if (modal) modal.classList.add('open');
 
@@ -1711,7 +1744,8 @@
           ? (fresh.calNewUrl || fresh.calFollowUrl || '')
           : (fresh.calFollowUrl || fresh.calNewUrl || '');
 
-        if (!targetUrl || targetUrl.indexOf('cal.com') === -1) {
+        const calPath = extractCalLinkPath_(targetUrl);
+        if (!calPath) {
           if (loaderTxt) loaderTxt.textContent = 'تعذر تحميل رابط المواعيد حالياً — يمكنك التسجيل في قائمة الانتظار أدناه.';
           return;
         }
@@ -1719,11 +1753,40 @@
           extEl.href = targetUrl;
           extEl.classList.remove('hidden');
         }
-        if (iframe) {
-          iframe.onload = function() {
+        if (host) {
+          _calEmbedCounter++;
+          const ns = 'ortho_' + _calEmbedCounter;
+          const mountId = 'calMount_' + _calEmbedCounter;
+          host.innerHTML = '<div id="' + mountId + '" style="width:100%;min-height:540px;"></div>';
+
+          ensureCalEmbedLib_();
+          window.Cal("init", ns, { origin: "https://cal.com" });
+          window.Cal.ns[ns]("inline", {
+            elementOrSelector: "#" + mountId,
+            calLink: calPath,
+            config: {
+              layout: "month_view",
+              theme: "dark"
+            }
+          });
+          window.Cal.ns[ns]("ui", {
+            theme: "dark",
+            hideEventTypeDetails: true,
+            layout: "month_view",
+            styles: {
+              branding: { brandColor: "#d4af37" }
+            }
+          });
+          window.Cal.ns[ns]("on", {
+            action: "__iframeReady",
+            callback: function() {
+              if (loader) loader.classList.add('hidden');
+            }
+          });
+          // Fallback hide loader in case __iframeReady fires before listener
+          setTimeout(function() {
             if (loader) loader.classList.add('hidden');
-          };
-          iframe.src = buildCalEmbedUrl_(targetUrl);
+          }, 2600);
         }
       }
 
@@ -1739,11 +1802,11 @@
 
     function closeCalEmbed() {
       const modal = document.getElementById('calEmbedModal');
-      const iframe = document.getElementById('calIframe');
+      const host = document.getElementById('calInlineHost');
       const wlPane = document.getElementById('calWaitlistPane');
       if (modal) modal.classList.remove('open');
       if (wlPane) wlPane.classList.add('hidden');
-      if (iframe) iframe.src = 'about:blank';
+      if (host) host.innerHTML = '';
       _calEmbedCtx = null;
     }
 
