@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dr-mahmoud-azmy-pwa-v45';
+const CACHE_NAME = 'dr-mahmoud-azmy-pwa-v48';
 const ASSETS = [
   './',
   './index.html',
@@ -48,7 +48,7 @@ self.addEventListener('fetch', function(e) {
         }
         return res;
       }).catch(function() {
-        return cached;
+        return cached || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined);
       });
       return cached || networkFetch;
     })

@@ -10,7 +10,58 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dr.Mahmoud Azmy" />
   <meta name="theme-color" content="#0d0d0d" />
-  <link rel="manifest" href="manifest.json" />
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var pToken = (params.get('p') || '').trim();
+        var link = document.createElement('link');
+        link.rel = 'manifest';
+        if (pToken) {
+          document.title = 'Dr.Mahmoud Azmy — VIP Pass';
+          var iosTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+          if (iosTitle) iosTitle.setAttribute('content', 'VIP Pass');
+          var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isIOS) {
+            // على الآيفون: عدم تحميل manifest.json العام يجعل Safari يحفظ رابط المريض الكامل (?p=...) على الشاشة الرئيسية
+            return;
+          }
+          var baseUrl = window.location.origin + window.location.pathname;
+          var patientStartUrl = baseUrl + '?p=' + encodeURIComponent(pToken);
+          var scopeUrl = new URL('./', window.location.href).href;
+          var icon192 = new URL('icon-192.png', window.location.href).href;
+          var icon512 = new URL('icon-512.png', window.location.href).href;
+          var dynManifest = {
+            id: patientStartUrl,
+            name: 'Dr.Mahmoud Azmy — VIP Pass',
+            short_name: 'VIP Pass',
+            start_url: patientStartUrl,
+            scope: scopeUrl,
+            display: 'standalone',
+            background_color: '#0d0d0d',
+            theme_color: '#0d0d0d',
+            dir: 'rtl',
+            lang: 'ar',
+            icons: [
+              { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+              { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+          };
+          var blob = new Blob([JSON.stringify(dynManifest)], { type: 'application/manifest+json' });
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+          return;
+        }
+        link.href = 'manifest.json';
+        document.head.appendChild(link);
+      } catch (e) {
+        var fb = document.createElement('link');
+        fb.rel = 'manifest';
+        fb.href = 'manifest.json';
+        document.head.appendChild(fb);
+      }
+    })();
+  </script>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
@@ -2214,8 +2265,16 @@
         STATE.harmonyRatio = Math.round(savedRatio);
       }
       const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('staff') === '1') {
+        try { localStorage.removeItem('vip_saved_portal_token'); } catch (e) {}
+      }
       const portalToken = urlParams.get('p');
       if (portalToken) {
+        try {
+          if (!localStorage.getItem('ortho_app_auth') && !localStorage.getItem('ortho_staff_device')) {
+            localStorage.setItem('vip_saved_portal_token', portalToken);
+          }
+        } catch (e) {}
         openVipPatientPortal_(portalToken);
         return;
       }
@@ -2233,12 +2292,25 @@
         try {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.role && parsed.pin) {
+            try {
+              localStorage.setItem('ortho_staff_device', '1');
+              localStorage.removeItem('vip_saved_portal_token');
+            } catch (e) {}
             STATE.pin = parsed.pin;
             enterApp(parsed.role, parsed.name);
             return;
           }
         } catch (e) {}
       }
+      try {
+        const savedVipToken = !localStorage.getItem('ortho_staff_device')
+          ? (localStorage.getItem('vip_saved_portal_token') || '').trim()
+          : '';
+        if (savedVipToken) {
+          openVipPatientPortal_(savedVipToken);
+          return;
+        }
+      } catch (e) {}
       document.getElementById('pinField').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') doLogin();
       });
@@ -2258,6 +2330,7 @@
           if (res.ok) {
             STATE.pin = String(pin || '').trim();
             localStorage.setItem('ortho_app_auth', JSON.stringify({ role: res.role, name: res.name, pin: STATE.pin }));
+            try { localStorage.setItem('ortho_staff_device', '1'); localStorage.removeItem('vip_saved_portal_token'); } catch (e) {}
             enterApp(res.role, res.name);
           } else {
             document.getElementById('loginErr').textContent = res.message || 'خطأ في الدخول';
@@ -2608,7 +2681,25 @@
         html += '</div>';
       }
 
-      html += '<div class="section-title"><span>1️⃣ مرضى بنداري اليوم (تواصل مباشر)</span><span class="badge b-gray">' + bRemaining + ' متبقي</span></div>';
+      html += '<div class="section-title"><span>1️⃣ مرضى بنداري (تواصل مباشر — 3 مراحل)</span><span class="badge b-gray">' + bRemaining + ' متبقي</span></div>';
+      const bRosters = d.bendaryFinalRosters || [];
+      bRosters.forEach(function(br, brIdx) {
+        const brPrev = 'bfr_' + brIdx;
+        html += '<div class="card" style="border-color:var(--primary);background:var(--primary-light);">';
+        html += '<div class="card-head" style="margin-bottom:6px;">';
+        html += '<div><div class="card-name">📋 الكشف النهائي لبنداري — ' + esc(br.dayLabel) + '</div>';
+        html += '<div class="card-meta">✅ ' + br.confirmedCount + ' مؤكد' + (br.pendingCount ? (' | ⏳ ' + br.pendingCount + ' لم يحجز') : '') + '</div></div>';
+        html += '<span class="badge b-red">' + (br.daysFromNow === 0 ? 'النهارده' : 'بكرة') + '</span>';
+        html += '</div>';
+        html += '<div class="actions-row" style="margin-top:0;">';
+        if (br.waUrl) html += '<a class="btn btn-wa btn-sm" href="' + br.waUrl + '" target="_blank">📲 واتساب الكشف</a>';
+        html += '<button class="btn btn-primary btn-sm" onclick="copyText(\'' + escJs(br.text) + '\')">📋 نسخ الكشف النهائي</button>';
+        html += '<button class="btn btn-outline btn-sm" onclick="togglePreview(\'' + brPrev + '\')">👁️ معاينة</button>';
+        html += '</div>';
+        html += '<div id="' + brPrev + '" class="msg-preview">' + esc(br.text) + '</div>';
+        html += '</div>';
+      });
+
       const visibleBendary = STATE.tasksPendingOnly ? d.bendaryTasks.filter(function(x) { return !x.done; }) : d.bendaryTasks;
       if (!visibleBendary.length) {
         html += '<div class="empty-box">✅ لا يوجد مرضى بنداري متبقين اليوم 👍</div>';
@@ -2629,7 +2720,10 @@
             html += '<span class="btn btn-red" style="cursor:default;">⚠️ بدون رقم</span>';
           }
           html += '<button class="btn btn-outline btn-sm" onclick="togglePreview(\'' + prevId + '\')">👁️ معاينة</button>';
-          html += '<button class="btn ' + (item.done ? 'btn-outline' : 'btn-green') + '" onclick="onToggleBendary(' + item.sheetRow + ',' + (!item.done) + ')">' + (item.done ? '↩️ تراجع' : '✅ تم') + '</button>';
+          if (item.patientRow && !item.done) {
+            html += '<button class="btn btn-outline btn-sm" style="color:var(--red);border-color:var(--red);" onclick="openDeferApologyModal(' + item.patientRow + ',\'' + escJs(item.dateStr || '') + '\',' + (item.isBookedForDay ? 'true' : 'false') + ')">🚫 اعتذر</button>';
+          }
+          html += '<button class="btn ' + (item.done ? 'btn-outline' : 'btn-green') + '" onclick="onToggleBendary(\'' + escJs(item.taskKey || '') + '\',' + (item.sheetRow || 0) + ',' + (!item.done) + ')">' + (item.done ? '↩️ تراجع' : '✅ تم') + '</button>';
           html += '</div>';
           html += '<div id="' + prevId + '" class="msg-preview">' + esc(item.message);
           html += '<div style="margin-top:8px;"><button class="btn btn-outline btn-sm" onclick="copyText(\'' + escJs(item.message) + '\')">📋 نسخ الرسالة</button></div>';
@@ -2637,40 +2731,86 @@
         });
       }
 
-      html += '<div class="section-title"><span>2️⃣ سكرتارية العيادات المطلوبين الآن</span><span class="badge b-gray">' + d.secretaryTasks.length + ' عيادة</span></div>';
+      const doneStages = d.completedClinicStages || [];
+      html += '<div class="section-title"><span>2️⃣ مهام سكرتارية العيادات (7 أيام • 3 أيام • ليلة العيادة)</span><span class="badge b-gray">' + d.secretaryTasks.length + ' مهمة</span></div>';
       if (!d.secretaryTasks.length) {
-        html += '<div class="empty-box">✅ لا يوجد سكرتارية الآن 👍</div>';
+        html += '<div class="empty-box">✅ لا توجد مهام سكرتارية مطلوبة الآن 👍</div>';
       } else {
         d.secretaryTasks.forEach(function(c, idx) {
           const p1 = 'sp1_' + idx;
-          html += '<div class="card">';
+          const apBox = 'sap_' + idx;
+          const isFinal = (c.stage === 'w1');
+          const isMid = (c.stage === 'w3');
+          const cardBorder = isFinal ? 'border-color:var(--red);' : (isMid ? 'border-color:var(--amber);' : '');
+          const mainBtnLbl = isFinal ? '📲 إرسال الكشف النهائي' : (isMid ? '📲 1- كشف المتابعة' : '📲 1- اللستة');
+          const doneBtnLbl = isFinal ? '✅ تم إرسال الكشف النهائي' : (isMid ? '✅ تم إرسال متابعة 3 أيام' : '✅ تم إرسال (قبلها بأسبوع)');
+
+          html += '<div class="card" style="' + cardBorder + '">';
           html += '<div class="card-head">';
-          html += '<div><div class="card-name">' + esc(c.clinic) + ' (' + c.totalCount + ')</div>';
-          html += '<div class="card-meta">🟢 ' + c.greenCount + ' متابعة &nbsp;|&nbsp; 🔴 ' + c.redCount + ' نص ساعة</div></div>';
-          html += '<span class="badge b-amber">' + esc(c.status) + '</span>';
+          html += '<div><div class="card-name">' + esc(c.clinic.replace(' Dental Clinic', '')) + ' — ' + esc(c.dayLabel || '') + '</div>';
+          if (isFinal) {
+            html += '<div class="card-meta">✅ <b>' + (c.confirmedCount || 0) + ' حاضر مؤكد</b> (🟢 ' + (c.confirmedGreenCount || 0) + ' | 🔴 ' + (c.confirmedRedCount || 0) + ')' + ((c.greenCount + c.redCount) > 0 ? (' • ⏳ ' + (c.greenCount + c.redCount) + ' لم يحجز') : '') + '</div>';
+          } else if (isMid) {
+            html += '<div class="card-meta">✅ حجزوا: <b>' + (c.confirmedCount || 0) + '</b> &nbsp;|&nbsp; ⏳ لسه: <b>' + (c.greenCount + c.redCount) + '</b> (🟢 ' + c.greenCount + ' • 🔴 ' + c.redCount + ')</div>';
+          } else {
+            html += '<div class="card-meta">🟢 ' + c.greenCount + ' متابعة &nbsp;|&nbsp; 🔴 ' + c.redCount + ' نص ساعة (إجمالي ' + c.totalCount + ')</div>';
+          }
+          html += '</div>';
+          html += '<span class="badge ' + (c.badgeClass || 'b-amber') + '">' + esc(c.status) + '</span>';
           html += '</div>';
 
           html += '<div class="actions-row">';
-          if (c.wa1) html += '<a class="btn btn-wa" href="' + c.wa1 + '" target="_blank">📲 1- اللستة</a>';
-          if (c.wa2) html += '<a class="btn btn-green" href="' + c.wa2 + '" target="_blank">🟢 2- الأخضر</a>';
-          if (c.wa3) html += '<a class="btn btn-red" href="' + c.wa3 + '" target="_blank">🔴 3- الأحمر</a>';
+          if (c.wa1) html += '<a class="btn btn-wa" href="' + c.wa1 + '" target="_blank">' + mainBtnLbl + '</a>';
+          if (!isFinal && c.wa2) html += '<a class="btn btn-green" href="' + c.wa2 + '" target="_blank">🟢 2- الأخضر</a>';
+          if (!isFinal && c.wa3) html += '<a class="btn btn-red" href="' + c.wa3 + '" target="_blank">🔴 3- الأحمر</a>';
           html += '</div>';
 
+          const allApPatients = (c.pendingPatients || []).concat(c.confirmedPatients || []);
           html += '<div class="actions-row">';
           html += '<button class="btn btn-outline btn-sm" onclick="togglePreview(\'' + p1 + '\')">👁️ معاينة / نسخ</button>';
-          html += '<button class="btn btn-primary" onclick="onMarkSecretarySent(\'' + escJs(c.clinic) + '\', this)">✅ تم الإرسال للسكرتيرة</button>';
+          if (allApPatients.length > 0) {
+            html += '<button class="btn btn-outline btn-sm" onclick="togglePreview(\'' + apBox + '\')">🚫 اعتذار مريض</button>';
+          }
+          html += '<button class="btn btn-primary" onclick="onMarkClinicStageDone(\'' + escJs(c.clinic) + '\',\'' + escJs(c.dateStr || '') + '\',\'' + escJs(c.stage || 'w7') + '\', true, this)">' + doneBtnLbl + '</button>';
           html += '</div>';
 
+          if (allApPatients.length > 0) {
+            html += '<div id="' + apBox + '" class="msg-preview" style="white-space:normal;">';
+            html += '<div style="font-size:11.5px;font-weight:800;color:var(--primary);margin-bottom:6px;">لو السكرتيرة بلّغت إن مريض مش جاي المرة دي، اضغط 🚫 لتأجيله للعيادة القادمة أو تجميده:</div>';
+            allApPatients.forEach(function(ap) {
+              html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px solid var(--border);">';
+              html += '<span style="font-size:12px;font-weight:700;">' + (ap.is30 ? '🔴 ' : '🟢 ') + esc(ap.name) + (ap.isBooked ? (' <span style="color:var(--green-txt);font-size:10.5px;">(حاجز ' + esc(ap.time || '') + ')</span>') : ' <span style="color:var(--amber-txt);font-size:10.5px;">(لم يحجز)</span>') + '</span>';
+              html += '<button class="btn btn-red btn-xs" onclick="openDeferApologyModal(' + ap.row + ',\'' + escJs(c.dateStr || '') + '\',' + (ap.isBooked ? 'true' : 'false') + ')">🚫 اعتذر</button>';
+              html += '</div>';
+            });
+            html += '</div>';
+          }
+
           html += '<div id="' + p1 + '" class="msg-preview">';
-          html += '<b>📋 1- اللستة:</b>\n' + esc(c.msg1) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg1) + '\')">📋 نسخ اللستة</button>';
-          if (c.greenCount > 0) {
+          html += '<b>' + (isFinal ? '📋 الكشف النهائي:' : (isMid ? '📋 1- كشف المتابعة:' : '📋 1- اللستة:')) + '</b>\n' + esc(c.msg1) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg1) + '\')">📋 نسخ النص</button>';
+          if (c.msg2) {
             html += '\n\n<b>🟢 2- قالب الأخضر:</b>\n' + esc(c.msg2) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg2) + '\')">📋 نسخ الأخضر</button>';
           }
-          if (c.redCount > 0) {
+          if (c.msg3) {
             html += '\n\n<b>🔴 3- قالب الأحمر:</b>\n' + esc(c.msg3) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg3) + '\')">📋 نسخ الأحمر</button>';
           }
           html += '</div></div>';
         });
+      }
+
+      if (doneStages.length > 0) {
+        html += '<div style="margin:-2px 0 10px;">';
+        html += '<button class="btn btn-outline btn-xs" onclick="togglePreview(\'doneStagesBox\')">✅ مراحل منجزة للأسبوع الحالي (' + doneStages.length + ') — عرض / تراجع</button>';
+        html += '<div id="doneStagesBox" class="msg-preview" style="white-space:normal;margin-top:6px;">';
+        doneStages.forEach(function(dc) {
+          html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">';
+          html += '<div style="font-size:12px;font-weight:800;">✅ ' + esc(dc.clinic.replace(' Dental Clinic', '')) + ' (' + esc(dc.dayLabel) + ') — <span style="color:var(--muted);">' + esc(dc.status) + '</span></div>';
+          html += '<div style="display:flex;gap:5px;">';
+          html += '<button class="btn btn-outline btn-xs" onclick="copyText(\'' + escJs(dc.msg1) + '\')">📋 نسخ</button>';
+          html += '<button class="btn btn-outline btn-xs" onclick="onMarkClinicStageDone(\'' + escJs(dc.clinic) + '\',\'' + escJs(dc.dateStr) + '\',\'' + escJs(dc.stage) + '\', false, this)">↩️ تراجع</button>';
+          html += '</div></div>';
+        });
+        html += '</div></div>';
       }
 
       html += '<div class="section-title"><span>3️⃣ مراجعة الحجوزات الجديدة</span></div>';
@@ -3087,6 +3227,9 @@
         if (ovInfo.count > 0) {
           html += '<span class="badge b-red">🚨 تداخل وقت (' + ovInfo.count + ')</span>';
         }
+        if (day.capAlmostFull) {
+          html += '<span class="badge b-red">' + (day.freeMin === 0 ? '🔥 مكتملة (0 د متاحة)' : ('⏳ فاضل ' + day.freeMin + ' د فقط')) + '</span>';
+        }
         if (pCount > 0) {
           html += '<span class="badge b-amber">⏳ لسه ما حجزش: ' + pCount + '</span>';
         } else if (cCount > 0) {
@@ -3110,6 +3253,17 @@
 
         if (isOpen) {
           html += '<div class="clinic-card-body">';
+          if (STATE.role === 'doctor' && day.capAlmostFull) {
+            const slotsNote = (day.freeSlotsLabels && day.freeSlotsLabels.length) ? (' (المتبقي: ' + esc(day.freeSlotsLabels.join(' ، ')) + ')') : '';
+            html += '<div class="alert-box alert-red" style="margin-bottom:8px;font-size:12px;">';
+            html += '<div style="font-weight:900;margin-bottom:4px;">' + (day.freeMin === 0 ? '🔥 العيادة اكتملت بالكامل (0 د متاحة للحجز)' : ('⏳ فاضل ' + day.freeMin + ' د فقط متاحة للحجز' + slotsNote)) + '</div>';
+            html += '<div class="actions-row" style="margin-top:5px;">';
+            if (day.capExtEndMin > day.capMaxEnd) {
+              html += '<button class="btn btn-primary btn-xs" onclick="onQuickApplyCalOverride_(\'' + escJs(day.clinic) + '\',\'' + escJs(day.dateStr) + '\',\'' + escJs(day.capStartHHMM) + '\',\'' + escJs(day.capExtEndHHMM) + '\',\'' + escJs(day.dayLabel) + '\', this)">⚡ افتح +1 ساعة (حتى ' + esc(day.capExtEndAr) + ')</button>';
+            }
+            html += '<button class="btn btn-outline btn-xs" onclick="openCalOverrideModal_(\'' + escJs(day.clinic) + '\',\'' + escJs(day.dateStr) + '\',\'' + escJs(day.capStartHHMM || '15:00') + '\',\'' + escJs(day.capExtEndHHMM || '22:00') + '\',\'' + escJs(day.dayLabel) + '\')">✏️ وقت مخصص</button>';
+            html += '</div></div>';
+          }
           html += renderInlineDayHarmonyBox_(day, key);
 
           // أولاً: قائمة اللي جاي أكيد (حاجز)
@@ -3356,7 +3510,7 @@
       html += '<div class="card" style="border-color:var(--primary);background:var(--card);">';
       html += '<div class="card-head" style="margin-bottom:6px;">';
       html += '<div><div style="font-weight:800;font-size:13.5px;color:var(--primary);">🛡️ الحارس الذكي للحجوزات (كل ساعة + Gemini)</div>';
-      html += '<div class="card-meta">يراجع جدول الـ 14 يوم كل ساعة: يمدّ الـ 30 د تلقائياً لو فاضية، يلقط التداخلات وملاحظات المرضى، وينبهك بالحل الجاهز.</div>';
+      html += '<div class="card-meta">يراجع جدول الـ 14 يوم كل ساعة: ينبهك فوراً لو عيادة فاضل فيها ≤30 د (مع زر فتح +1 ساعة في Cal.com)، يمدّ الـ 30 د تلقائياً لو فاضية، ويلقط التداخلات وملاحظات المرضى.</div>';
       if (gData.lastRunDisplay) {
         html += '<div class="card-meta" style="margin-top:3px;">آخر فحص: <b>' + esc(gData.lastRunDisplay) + '</b> • ' + (gAlertsCnt ? ('<span style="color:var(--red);font-weight:800;">' + gAlertsCnt + ' تنبيه مفتوح</span>') : '<span style="color:var(--green-txt);font-weight:800;">الجدول سليم ✅</span>') + (gData.usedGemini ? ' • Gemini ✨' : '') + '</div>';
       }
@@ -4506,18 +4660,37 @@
     // =====================================================================
     // استدعاءات السيرفر
     // =====================================================================
-    function onToggleBendary(sheetRow, newState) {
+    function onToggleBendary(taskKey, sheetRow, newState) {
       showToast('⏳ جاري الحفظ...');
       google.script.run
         .withSuccessHandler(function() {
-          const item = STATE.data.bendaryTasks.find(function(x) { return x.sheetRow === sheetRow; });
+          const item = (STATE.data.bendaryTasks || []).find(function(x) {
+            return (taskKey && x.taskKey === taskKey) || (sheetRow && x.sheetRow === sheetRow);
+          });
           if (item) item.done = newState;
           renderBadges();
           renderTasks();
           showToast(newState ? '✅ تم التعليم كمُنجز' : '↩️ تم التراجع');
         })
         .withFailureHandler(handleErr)
-        .toggleBendaryTask(sheetRow, newState);
+        .toggleBendaryStageTask({ taskKey: taskKey || '', sheetRow: Number(sheetRow) || 0, done: Boolean(newState) });
+    }
+
+    function onMarkClinicStageDone(clinicName, dateStr, stage, isDone, btn) {
+      const stageAr = stage === 'w1' ? 'الكشف النهائي' : (stage === 'w3' ? 'متابعة الـ 3 أيام' : 'دعوة قبلها بأسبوع');
+      if (isDone && !confirm('تأكيد إرسال (' + stageAr + ') لسكرتيرة ' + clinicName + '؟')) return;
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري التحديث...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          showToast((res && res.message) ? res.message : '✅ تم التحديث');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .markClinicStageDone({ clinic: clinicName, dateStr: dateStr, stage: stage, done: Boolean(isDone) });
     }
 
     function onMarkSecretarySent(clinicName, btn) {
@@ -4527,13 +4700,63 @@
       google.script.run
         .withSuccessHandler(function() {
           showToast('✅ تم تسجيل إرسال ' + clinicName);
-          loadData(false);
+          loadData(true);
         })
         .withFailureHandler(function(err) {
           if (btn) btn.disabled = false;
           handleErr(err);
         })
         .markSecretarySent(clinicName);
+    }
+
+    function openDeferApologyModal(rowNum, skipDateStr, isBooked) {
+      const p = (STATE.data.patients || []).find(function(x) { return x.row === rowNum; });
+      if (!p) { showToast('⚠️ لم يتم العثور على ملف المريض'); return; }
+      const skip = skipDateStr || (STATE.data ? STATE.data.todayStr : '');
+      let html = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🚫 تسجيل اعتذار: ' + esc(p.name) + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      html += '<div class="sub-box" style="font-size:12px;line-height:1.55;">سيتم تسجيل اعتذار المريض عن يوم <b>' + esc(skip) + '</b> وترحيله تلقائياً لأقرب يوم عيادة تالي في <b>' + esc(p.clinic.replace(' Dental Clinic', '')) + '</b> حتى لا يظهر في قوائم الانتظار لهذا اليوم.</div>';
+
+      html += '<div class="field"><label>سبب الاعتذار (اختياري)</label>';
+      html += '<div class="chips-wrap" style="margin-bottom:6px;">';
+      ['اعتذار عن المرة دي', 'ظروف شخصية', 'مريض / تعبان', 'امتحانات', 'مسافر'].forEach(function(rs) {
+        html += '<button class="chip" onclick="document.getElementById(\'defReason\').value=\'' + rs + '\'">' + rs + '</button>';
+      });
+      html += '</div>';
+      html += '<input id="defReason" class="input" value="اعتذار عن المرة دي" placeholder="مثال: ظروف شخصية" /></div>';
+
+      if (isBooked || p.bookedDate) {
+        html += '<label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;margin-bottom:12px;cursor:pointer;">';
+        html += '<input id="defCancelBooked" type="checkbox" checked />';
+        html += '<span>إلغاء الحجز الحالي من الكالندر و Cal.com وفتح الخانة فوراً</span>';
+        html += '</label>';
+      }
+
+      html += '<button class="btn btn-primary btn-full" onclick="submitDeferApology(' + p.row + ',\'' + escJs(skip) + '\', this)">⏭️ تأجيل للعيادة القادمة تلقائياً</button>';
+      html += '<button class="btn btn-blue btn-full" style="margin-top:8px;" onclick="openFreezePatientModal(' + p.row + ')">❄️ أو تجميد مؤقت لفترة أطول (شهر / شهرين)</button>';
+      openModal(html);
+    }
+
+    function submitDeferApology(rowNum, skipDateStr, btn) {
+      const reasonEl = document.getElementById('defReason');
+      const cancelEl = document.getElementById('defCancelBooked');
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري تسجيل الاعتذار وترحيل المريض...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم الترحيل للعيادة القادمة');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .deferPatientVisit({
+          row: rowNum,
+          skipDateStr: skipDateStr,
+          reason: reasonEl ? reasonEl.value.trim() : 'اعتذار عن المرة دي',
+          cancelBooked: cancelEl ? Boolean(cancelEl.checked) : true
+        });
     }
 
     function quickUpdate(row, changes) {
@@ -4770,6 +4993,13 @@
           h += '<button class="btn btn-primary btn-xs" onclick="onApplyGuardianAction(\'' + escJs(a.id) + '\', this)">' + esc(a.actionLabel || '⚡ عدّل المدة') + '</button>';
         } else if (a.actionType === 'link_review' && a.actionPayload) {
           h += '<button class="btn btn-primary btn-xs" onclick="onApplyGuardianAction(\'' + escJs(a.id) + '\', this)">' + esc(a.actionLabel || '🔗 اربط المريض') + '</button>';
+        } else if (a.actionType === 'extend_cal_hours') {
+          if (a.actionPayload) {
+            h += '<button class="btn btn-primary btn-xs" onclick="onApplyGuardianAction(\'' + escJs(a.id) + '\', this)">' + esc(a.actionLabel || '⚡ افتح +1 ساعة في Cal.com') + '</button>';
+          }
+          if (a.customExtend) {
+            h += '<button class="btn btn-outline btn-xs" onclick="openCalOverrideModal_(\'' + escJs(a.customExtend.clinic) + '\',\'' + escJs(a.customExtend.dateStr) + '\',\'' + escJs(a.customExtend.startTime) + '\',\'' + escJs(a.customExtend.endTime) + '\',\'' + escJs(a.customExtend.dayLabel || '') + '\')">✏️ وقت مخصص</button>';
+          }
         }
         if (a.waUrl) {
           const waLbl = (a.waTargetType === 'secretary') ? '📲 واتساب للسكرتيرة' : '📲 واتساب للمريض';
@@ -4875,6 +5105,8 @@
         google.script.run.withSuccessHandler(onDone).withFailureHandler(onFail).toggleEventDuration(alertObj.actionPayload);
       } else if (alertObj.actionType === 'link_review') {
         google.script.run.withSuccessHandler(onDone).withFailureHandler(onFail).resolveReviewBooking(alertObj.actionPayload);
+      } else if (alertObj.actionType === 'extend_cal_hours') {
+        google.script.run.withSuccessHandler(onDone).withFailureHandler(onFail).setCalDateOverride(alertObj.actionPayload);
       }
     }
 
