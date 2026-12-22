@@ -1781,7 +1781,7 @@
       padding-bottom: calc(30px + env(safe-area-inset-bottom)) !important;
     }
     .vip-hero-lux.vip-hero-clean {
-      padding: calc(15px + env(safe-area-inset-top)) 16px 17px;
+      padding: calc(max(24px, env(safe-area-inset-top)) + 10px) 16px 18px;
       border-radius: 0 0 24px 24px;
     }
     .vip-hero-clean .vip-logo-frame {
@@ -2067,8 +2067,8 @@
     /* V10.6: Prominent AR / EN Language Toggle Pill (VIP Pass & Patient Modals) */
     .vip-lang-bar {
       display: flex;
-      justify-content: flex-end;
-      margin-bottom: 8px;
+      justify-content: center;
+      margin: 10px auto 2px;
       direction: ltr;
     }
     .vip-lang-pill {
@@ -5452,13 +5452,10 @@
       const sum = res.summary || {};
       const isResch = Boolean(res.isReschedule);
       let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">' + (isResch ? '🔄 تعديل الميعاد' : '📅 حجز الميعاد القادم') + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
-      h += '<div class="sub-box" style="font-size:12px;line-height:1.6;">';
-      h += '<div>🏥 العيادة: <b>' + esc(res.clinic || '') + '</b></div>';
-      h += '<div>⏱️ نوع الجلسة المحدد من د. محمود: <b>' + esc(sum.sessionLabel || '') + '</b></div>';
-      if (sum.earliestAllowedArabic && !sum.earlyOverride) {
-        h += '<div style="font-size:11px;color:var(--muted);margin-top:2px;">📆 المواعيد المتاحة تبدأ من: <b>' + esc(sum.earliestAllowedArabic) + '</b> (دورة المتابعة 28 يوم)</div>';
-      } else if (sum.earlyOverride) {
-        h += '<div style="font-size:11px;color:var(--red);font-weight:800;margin-top:2px;">🚨 استثناء حجز مبكر/طوارئ مفعّل لمرة واحدة من د. محمود</div>';
+      h += '<div style="font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">';
+      h += '<span>🏥 ' + esc(res.clinic || '') + '</span>';
+      if (sum.earlyOverride) {
+        h += '<span class="badge b-red" style="font-size:10.5px;">🚨 موعد طوارئ</span>';
       }
       h += '</div>';
 
@@ -5471,7 +5468,7 @@
       const days = res.days || [];
       if (!days.length) {
         h += '<div class="empty-box" style="padding:18px;font-size:12.5px;line-height:1.7;">';
-        h += '⏳ لم يتم فتح جدول يوم عيادتك القادم بعد تاريخ <b>' + esc(sum.earliestAllowedArabic || sum.earliestAllowedDate || '') + '</b> بعد.<br>سنقوم بتذكيرك تلقائياً فور فتح المواعيد! 🦷';
+        h += '⏳ المواعيد القادمة للعيادة لم تُفتح بعد — سنبلّغك فور فتحها 🦷';
         h += '</div>';
         openModal(h);
         return;
@@ -5482,9 +5479,9 @@
       window._vipBookIsResch = isResch;
       window._vipBookDur = sum.durationMin || 15;
 
-      h += '<div class="field"><label>1️⃣ اختار اليوم المتاح</label><div class="chips-wrap" id="vipDayChips">';
+      h += '<div class="field"><label>اختار اليوم</label><div class="chips-wrap" id="vipDayChips">';
       days.forEach(function(d, idx) {
-        h += '<button class="chip ' + (idx === 0 ? 'active' : '') + '" onclick="selectVipBookDay(' + idx + ')">' + esc(d.dayLabel) + (d.isFull ? ' (مكتمل)' : (' (' + d.slots.length + ')')) + '</button>';
+        h += '<button class="chip ' + (idx === 0 ? 'active' : '') + '" onclick="selectVipBookDay(' + idx + ')">' + esc(d.dayLabel) + (d.isFull ? ' (مكتمل)' : '') + '</button>';
       });
       h += '</div></div>';
       h += '<div id="vipSlotsContainer"></div>';
@@ -5500,17 +5497,17 @@
       const box = document.getElementById('vipSlotsContainer');
       if (!d || !box) return;
 
-      let h = '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">🕒 ساعات العيادة: <b>' + esc(d.hoursLabel || '') + '</b></div>';
       if (d.isFull || !d.slots || !d.slots.length) {
-        h += '<div class="alert-box alert-amber" style="font-size:12px;">';
-        h += '<div style="font-weight:800;margin-bottom:6px;">🔥 ' + ((window._vipBookDur || 15) >= 25 ? ('لا توجد خانة متصلة (30 دقيقة) متبقية يوم ' + esc(d.dayLabel) + '.') : ('مواعيد يوم ' + esc(d.dayLabel) + ' اكتملت بالكامل.')) + '</div>';
-        h += '<button class="btn btn-primary btn-full btn-sm" onclick="submitVipWaitlistForDay(\'' + escJs(d.dateStr) + '\', this)">🔔 نبّهني فوراً لو خانة فضيت في اليوم ده</button>';
-        h += '</div>';
-        box.innerHTML = h;
+        let fh = '<div class="alert-box alert-amber" style="font-size:12px;">';
+        fh += '<div style="font-weight:800;margin-bottom:6px;">🔥 مواعيد هذا اليوم اكتملت بالكامل.</div>';
+        fh += '<button class="btn btn-primary btn-full btn-sm" onclick="submitVipWaitlistForDay(\'' + escJs(d.dateStr) + '\', this)">🔔 نبّهني فوراً لو خانة فضيت في اليوم ده</button>';
+        fh += '</div>';
+        box.innerHTML = fh;
+        if (typeof vipIsEn_ === 'function' && vipIsEn_()) vipTranslateSubtreeToEn_(box);
         return;
       }
 
-      h += '<div class="field"><label>2️⃣ اختار الساعة المناسبة (' + (window._vipBookDur || 15) + ' دقيقة)</label>';
+      let h = '<div class="field"><label>اختار الساعة</label>';
       h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">';
       d.slots.forEach(function(sl) {
         h += '<button class="btn btn-outline btn-sm" style="font-weight:800;padding:10px 4px;" onclick="confirmVipSlotPick(\'' + escJs(d.dateStr) + '\',\'' + escJs(d.dayLabel) + '\',\'' + escJs(sl.time24) + '\',\'' + escJs(sl.timeAr) + '\', this)">' + esc(sl.timeAr) + '</button>';
@@ -6228,7 +6225,17 @@
     }
 
     const VIP_EN_PHRASES_ = [
-      // Hero, Tabs & Phone Gate
+      // Hero, Tabs, Clinics & Areas
+      ['سرور لطب الأسنان • SDC', 'Srour Dental • SDC'],
+      ['سرور لطب الأسنان', 'Srour Dental'],
+      ['التجمع الخامس', 'New Cairo'],
+      ['التجمع', 'New Cairo'],
+      ['المنيل', 'El Manial'],
+      ['الشيخ زايد', 'Sheikh Zayed'],
+      ['المقطم', 'Mokattam'],
+      ['مدينة نصر', 'Nasr City'],
+      ['حدائق أكتوبر', 'Hadayek October'],
+      ['كرداسة', 'Kerdasa'],
       ['🔒 تأكيد هوية المريض', '🔒 Patient Privacy Verification'],
       ['لحماية خصوصية بياناتك ومواعيدك', 'To protect your personal records & appointments'],
       ['أدخل آخر 4 أرقام من رقم موبايلك المسجّل في العيادة (مرة واحدة فقط على جهازك):', 'Enter the last 4 digits of your registered mobile number (once on this device):'],
@@ -6236,6 +6243,7 @@
       ['🔓 فتح الكارت', '🔓 Unlock VIP Card'],
       ['👑 BLACK VIP • أولوية طوارئ 24 ساعة', '👑 BLACK VIP • 24h Priority Emergency Care'],
       ['أهلاً يا ', 'Welcome, '],
+      ['ألف مبروك يا ', 'Congratulations, '],
       ['الرئيسية', 'Home'],
       ['جلستي', 'My Visit'],
       ['مكافآتي', 'Rewards'],
@@ -6244,7 +6252,38 @@
       ['ثبّت كارتك على شاشة الموبايل 📲', 'Install Your VIP Card on Home Screen 📲'],
       ['افتحه بضغطة زي التطبيق في أي وقت', 'Open like an app in 1 tap anytime'],
       ['تثبيت', 'Install'],
-      // Phone Lookup & One-Time Profile & V10 Booking Modals
+
+      // Appointment Card, Statuses & Payment Gate
+      ['✅ ميعادك القادم المؤكد', '✅ Confirmed Next Appointment'],
+      ['✅ ميعادك المؤكد القادم', '✅ Confirmed Next Appointment'],
+      ['📅 متابعة المثبّت القادمة (كل 3 شهور)', '📅 Next Retainer Checkup (Every 3 Months)'],
+      ['😁 ميعاد متابعة المثبّت (كل 3 شهور)', '😁 Retainer Checkup (Every 3 Months)'],
+      ['📅 ميعادك المستهدف القادم', '📅 Target Next Appointment'],
+      ['🚨 جلسة طوارئ استثنائية', '🚨 Emergency Visit Exception'],
+      ['🔴 جلسة تركيب / فك تقويم (30 دقيقة)', '🔴 Bonding / Debond Session (30 min)'],
+      ['🟢 متابعة تقويم (15 دقيقة)', '🟢 Ortho Follow-up (15 min)'],
+      ['😁 متابعة المثبّت (15 دقيقة)', '😁 Retainer Checkup (15 min)'],
+      ['🔒 يُرجى تسوية المستحق قبل حجز الميعاد', '🔒 Please Settle Balance Before Booking'],
+      ['المبلغ المطلوب:', 'Amount Due:'],
+      ['دفعة معلّقة من الجلسة السابقة', 'Pending payment from previous visit'],
+      ['قسط متابعة مستحق قبل تأكيد الموعد القادم', 'Due installment required before booking'],
+      ['— جاري المراجعة وفتح الحجز قريباً ✨', '— under review, booking unlocks shortly ✨'],
+      ['⚠️ ملاحظة سابقة:', '⚠️ Previous Note:'],
+      ['📋 نسخ', '📋 Copy'],
+      ['📅 احجز ميعادك الآن', '📅 Book Your Visit Now'],
+      ['📅 احجز الآن', '📅 Book Now'],
+      ['🔄 تعديل الميعاد', '🔄 Reschedule'],
+      ['🚫 اعتذار', '🚫 Apologize'],
+      ['📅 أضف للتقويم', '📅 Add to Calendar'],
+      ['📍 اللوكيشن', '📍 Location'],
+      ['تواصل واتساب ←', 'WhatsApp Clinic →'],
+      ['🚫 لن أتمكن من الحضور هذه المرة (تأجيل للعيادة القادمة)', "🚫 Can't Attend This Cycle (Defer to Next Clinic Day)"],
+      ['اختار وأكّد أقرب ميعاد مناسب لحضرتك بضغطة واحدة.', 'Pick and confirm your nearest suitable appointment in 1 tap.'],
+      ['التعديل الذاتي متاح قبل الموعد بـ 24 ساعة على الأقل — تواصل مع العيادة للتعديل العاجل.', 'Self-rescheduling is available at least 24h before your visit — please contact the clinic for urgent changes.'],
+      ['تم استخدام الحد الأقصى للتعديل الذاتي (مرتين لهذه الجلسة) — تواصل مع العيادة لأي تغيير إضافي.', 'Maximum self-reschedules reached (2 per cycle) — please contact the clinic for further changes.'],
+      ['يُرجى تسوية الدفعة المستحقة أولاً لتعديل الموعد.', 'Please settle the pending balance first to reschedule.'],
+
+      // Phone Lookup, One-Time Profile & V10 Self-Booking Modals
       ['اكتب رقم الموبايل المسجّل بيه في عيادة د. محمود عزمي عشان تفتح كارت المتابعة الخاص بيك وتحجز أو تعدّل ميعادك مباشرة.', 'Enter your registered mobile number at Dr. Mahmoud Azmy clinics to open your personal VIP card and book or reschedule directly.'],
       ['📱 رقم الموبايل (واتساب)', '📱 Mobile Number (WhatsApp)'],
       ['📱 رقم الموبايل', '📱 Mobile Number'],
@@ -6262,52 +6301,60 @@
       ['📅 حجز ميعادك القادم', '📅 Book Your Next Visit'],
       ['📅 حجز الميعاد القادم', '📅 Book Next Appointment'],
       ['🔄 تعديل ميعاد الجلسة', '🔄 Reschedule Appointment'],
-      ['🔄 تعديل الميعاد', '🔄 Reschedule'],
       ['⏳ جاري جلب المواعيد المتاحة لعيادتك...', '⏳ Loading available slots for your clinic...'],
       ['🏥 العيادة:', '🏥 Clinic:'],
       ['⏱️ نوع الجلسة المحدد من د. محمود:', '⏱️ Visit Type (Set by Dr. Mahmoud):'],
       ['📆 المواعيد المتاحة تبدأ من:', '📆 Available slots start from:'],
       ['(دورة المتابعة 28 يوم)', '(28-day follow-up cycle)'],
       ['🚨 استثناء حجز مبكر/طوارئ مفعّل لمرة واحدة من د. محمود', '🚨 One-time emergency/early booking exception approved by Dr. Mahmoud'],
+      ['اختار اليوم', 'Choose Day'],
+      ['اختار الساعة', 'Choose Time'],
+      ['🚨 موعد طوارئ', '🚨 Emergency Visit'],
+      ['🔥 مواعيد هذا اليوم اكتملت بالكامل.', '🔥 This day is fully booked.'],
+      ['⏳ المواعيد القادمة للعيادة لم تُفتح بعد — سنبلّغك فور فتحها 🦷', '⏳ Upcoming clinic slots are not open yet — we will notify you once available 🦷'],
       ['1️⃣ اختار اليوم المتاح', '1️⃣ Choose an Available Day'],
       ['2️⃣ اختار الساعة المناسبة', '2️⃣ Pick a Time Slot'],
       ['🕒 ساعات العيادة:', '🕒 Clinic Hours:'],
       ['🔔 نبّهني فوراً لو خانة فضيت في اليوم ده', '🔔 Notify Me If a Slot Opens on This Day'],
       ['🚫 اعتذار عن الميعاد', '🚫 Apologize / Defer Appointment'],
+      ['سيتم إلغاء حجزك الحالي وإتاحة الخانة لمريض آخر، وترحيل متابعتك تلقائياً ليوم العيادة القادم.', 'Your current appointment will be cancelled and your follow-up deferred to the next clinic day.'],
+      ['سيتم تسجيل اعتذارك عن العيادة القادمة وترحيل ميعادك تلقائياً للعيادة اللي بعدها.', 'Your apology will be logged and your follow-up moved to the following clinic day.'],
       ['سبب الاعتذار (اختياري)', 'Reason (Optional)'],
+      ['ظروف شخصية', 'Personal circumstances'],
       ['✅ تأكيد الاعتذار والترحيل للعيادة القادمة', '✅ Confirm & Defer to Next Clinic Day'],
       ['📸 إرسال صورة تحويل إنستاباي لفتح الحجز', '📸 Upload InstaPay Receipt to Unlock Booking'],
       ['📸 إرسال صورة تحويل إنستاباي', '📸 Upload InstaPay Receipt'],
       ['المبلغ المحوّل (ج.م)', 'Amount Transferred (EGP)'],
       ['صورة إيصال التحويل (Screenshot)', 'Transfer Receipt Screenshot'],
       ['ملاحظة (اختياري)', 'Note (Optional)'],
+      ['اسم المحوّل أو رقم العملية...', 'Sender name or reference number...'],
       ['📤 إرسال الإيصال لفتح الحجز', '📤 Submit Receipt to Unlock Booking'],
-      // Appointment Card & Payment Gate
-      ['✅ ميعادك المؤكد القادم', '✅ Confirmed Next Appointment'],
-      ['📅 ميعادك المستهدف القادم', '📅 Target Next Appointment'],
-      ['😁 ميعاد متابعة المثبّت (كل 3 شهور)', '😁 Retainer Checkup (Every 3 Months)'],
-      ['🚨 جلسة طوارئ استثنائية', '🚨 Emergency Visit Exception'],
-      ['🔴 جلسة تركيب / فك تقويم (30 دقيقة)', '🔴 Bonding / Debond Session (30 min)'],
-      ['🟢 متابعة تقويم (15 دقيقة)', '🟢 Ortho Follow-up (15 min)'],
-      ['😁 متابعة المثبّت (15 دقيقة)', '😁 Retainer Checkup (15 min)'],
-      ['🔒 يُرجى تسوية المستحق قبل حجز الميعاد', '🔒 Please Settle Balance Before Booking'],
-      ['المبلغ المطلوب:', 'Amount Due:'],
-      ['دفعة معلّقة من الجلسة السابقة', 'Pending payment from previous visit'],
-      ['قسط متابعة مستحق قبل تأكيد الموعد القادم', 'Due installment required before booking'],
-      ['📋 نسخ', '📋 Copy'],
-      ['📅 احجز ميعادك الآن', '📅 Book Your Visit Now'],
-      ['📅 احجز الآن', '📅 Book Now'],
-      ['🚫 اعتذار', '🚫 Apologize'],
-      ['📅 أضف للتقويم', '📅 Add to Calendar'],
-      ['📍 اللوكيشن', '📍 Location'],
-      ['تواصل واتساب ←', 'WhatsApp Clinic →'],
-      ['🚫 لن أتمكن من الحضور هذه المرة (تأجيل للعيادة القادمة)', "🚫 Can't Attend This Cycle (Defer to Next Clinic Day)"],
-      ['اختار وأكّد أقرب ميعاد مناسب لحضرتك بضغطة واحدة.', 'Pick and confirm your nearest suitable appointment in 1 tap.'],
-      ['التعديل الذاتي متاح قبل الموعد بـ 24 ساعة على الأقل — تواصل مع العيادة للتعديل العاجل.', 'Self-rescheduling is available at least 24h before your visit — please contact the clinic for urgent changes.'],
-      ['تم استخدام الحد الأقصى للتعديل الذاتي (مرتين لهذه الجلسة) — تواصل مع العيادة لأي تغيير إضافي.', 'Maximum self-reschedules reached (2 per cycle) — please contact the clinic for further changes.'],
-      // VIP Cards (Home / Visit / Rewards / Help)
+
+      // Clear Aligners Tracker & Check-in
       ['😁 متابعة التقويم الشفاف', '😁 Clear Aligners Tracker'],
+      ['😁 فحص قوالب الألاينر عن بُعد', '😁 Remote Aligner Tray Check-in'],
+      ['😁 قوالب الألاينر وتطوري', '😁 My Aligner Trays & Progress'],
+      ['🎉 القالب الأخير!', '🎉 Final Tray!'],
+      ['🔥 حان وقت فحص القالب', '🔥 Time for Tray Check-in'],
+      ['🩺 قرار د. محمود:', "🩺 Dr. Mahmoud's Decision:"],
+      ['— بانتظار مراجعة د. محمود 🦷', "— awaiting Dr. Mahmoud's review 🦷"],
+      ['أمامي بالعضّة', 'Front Bite'],
+      ['الجانب الأيمن', 'Right Side'],
+      ['الجانب الأيسر', 'Left Side'],
+      ['ملاحظة لدكتور محمود (اختياري)...', 'Note for Dr. Mahmoud (Optional)...'],
+      ['🚀 إرسال الفحص الآن', '🚀 Submit Check-in'],
+
+      // Smile Journey, Debond Countdown, Elastics & Installments
       ['🦷 رحلة ابتسامتك', '🦷 Your Smile Journey'],
+      ['الفك المتوقع:', 'Est. Debond:'],
+      ['🚀 ماشي على الجدول بدون تأخير', '🚀 Right on schedule — zero delay'],
+      ['أتممت رحلة التقويم بنجاح', 'You completed your orthodontic journey'],
+      ['— ابتسامتك الجديدة جاهزة!', '— your new smile is ready!'],
+      ['🔗 المطاط:', '🔗 Elastics:'],
+      ['(الجهتين)', '(Both sides)'],
+      ['(يمين)', '(Right)'],
+      ['(يسار)', '(Left)'],
+      ['🎉 سجّلت التزامك النهارده', '🎉 Logged your elastics today'],
       ['✅ التزمت بالمطاط النهارده (+1 🔥)', '✅ Wore My Elastics Today (+1 🔥)'],
       ['💳 الأقساط والدفع السريع', '💳 Installments & Quick Pay'],
       ['المدفوع', 'Paid'],
@@ -6316,38 +6363,125 @@
       ['📲 إرسال الإيصال', '📲 Send Receipt'],
       ['⚡ تفعيل خصم السداد المقدّم على واتساب', '⚡ Activate Prepayment Offer on WhatsApp'],
       ['📲 تواصل واتساب مباشر مع العيادة', '📲 Direct Clinic WhatsApp'],
+
+      // My Visit Tab (Pre-Visit, Colors, Care Kit, VIP Offers, Photos)
+      ['🦷 جلستي ولون التقويم', '🦷 My Visit & Braces Color'],
+      ['🦷 تجهيزات جلستك القادمة وتطور ابتسامتك', '🦷 Visit Prep & Smile Progress'],
       ['⚡ تأكيد سريع قبل جلستك', '⚡ Quick Pre-Visit Check-in'],
       ['5 ثواني', '5 sec'],
       ['✅ جاي في ميعادي', '✅ Confirming My Visit'],
       ['🔄 محتاج أنقله', '🔄 Need to Reschedule'],
+      ['👍 القالب راكب تمام والـ Attachments سليمة', '👍 Tray fits great & Attachments intact'],
+      ['⚠️ Attachment (بروز) وقع', '⚠️ An Attachment came off'],
+      ['🚨 القالب فيه فراغ / ضاع أو اتكسر', '🚨 Air gap / Lost or cracked tray'],
+      ['👍 كل البراكتس سليمة', '👍 All brackets intact'],
+      ['⚠️ براكت واقعة (1-2)', '⚠️ 1–2 loose brackets'],
+      ['🚨 أكتر من 2 / سلك بيشك', '🚨 2+ loose / poking wire'],
+      ['✅ تم التأكيد لجلسة', '✅ Confirmed for visit'],
       ['⚡ إرسال التأكيد الآن', '⚡ Send Check-in Now'],
-      ['😁 فحص قوالب الألاينر عن بُعد', '😁 Remote Aligner Tray Check-in'],
-      ['🚀 إرسال الفحص الآن', '🚀 Submit Check-in'],
       ['🎨 لون التقويم لجلستك الجاية', '🎨 Choose Braces Color for Next Visit'],
       ['✅ اختيارك الحالي:', '✅ Current Selection:'],
+      ['🎨 دمج لونين', '🎨 Mix 2 Colors'],
+      ['✅ لونين متبادل', '✅ 2-Color Mix'],
       ['💾 احفظ لوني للجلسة', '💾 Save My Color'],
       ['🛒 مستلزمات العناية بالتقويم', '🛒 Orthodontic Care Kit'],
       ['استلام بالعيادة', 'Clinic Pickup'],
       ['✅ طلبك المسجّل للاستلام بالعيادة:', '✅ Your Active Pickup Order:'],
       ['اختر المستلزمات المطلوبة للاستلام في العيادة خلال جلستك:', 'Select items to pick up during your next clinic visit:'],
       ['🛒 تأكيد الطلب للاستلام بالعيادة', '🛒 Confirm Pickup Order'],
+      ['شمع تقويم (Ortho Wax)', 'Ortho Wax'],
+      ['فرشة تقويم (Ortho Brush)', 'Ortho Toothbrush'],
+      ['فرشاة ما بين الأسنان', 'Interdental Brush'],
+      ['أقراص تنظيف المثبّت/الألاينر', 'Retainer/Aligner Cleaning Tablets'],
+      ['علبة مثبّت/ألاينر فاخرة', 'Luxury Retainer/Aligner Case'],
+      ['خيط تقويم (Superfloss)', 'Ortho Superfloss'],
+      ['جهاز تنظيف مائي (Water Flosser)', 'Water Flosser'],
+      ['باقة العناية الكاملة (Full Ortho Kit)', 'Full Orthodontic Care Kit'],
+      ['كل أدوات العناية اليومية في باكدج واحد أوفر — استلام بالعيادة', 'All daily ortho care essentials in one value bundle — clinic pickup'],
+      ['جلسة تنظيف جير وتلميع (خصم VIP)', 'Scaling & Polishing (VIP Discount)'],
+      ['تنظيف عميق حول التقويم كل 6 شهور للثة صحية بدون تصبغات ✨', 'Deep cleaning around braces every 6 months for healthy gums ✨'],
+      ['باقة التبييض بعد الفك (Post-Ortho Whitening)', 'Post-Ortho Whitening Package'],
+      ['إشراقة فورية لابتسامتك الجديدة بسعر حصري لمرضى الكارت ✨', 'Instant brightness for your new smile at exclusive VIP rate ✨'],
+      ['مثبّت إضافي احتياطي (Backup Retainer)', 'Backup Retainer Set'],
+      ['طقم احتياطي بخصم VIP — يحمي نتيجتك لو الأصلي ضاع أو اتكسر', 'Extra set with VIP discount — protects your smile if lost or broken'],
+      ['💎 عروض نهاية الرحلة (حصرية لك)', '💎 End-of-Journey VIP Offers'],
+      ['💎 عروض العناية VIP لمرحلتك', '💎 VIP Care Offers for Your Stage'],
+      ['حجز بضغطة', '1-Tap Book'],
+      ['⚡ احجز', '⚡ Book'],
       ['✨ تطور ابتسامتك', '✨ Your Smile Progress'],
+      ['😍 مبسوط بالفرق؟ شارك فرحتك واكسب!', '😍 Love your progress? Share & earn rewards!'],
       ['🎬 اصنع فيديو رحلتك (6 ثواني للـ Stories)', '🎬 Create Smile Journey Video (6s Story)'],
       ['🎬 فيديو رحلتك', '🎬 Journey Video'],
       ['لا توجد تجهيزات مطلوبة لجلستك حالياً ✨', 'No visit preparations needed right now ✨'],
+
+      // Rewards Tab (Consistency & Referrals)
+      ['🎁 مكافآتي ودعوة صديق VIP', '🎁 My Rewards & VIP Invite'],
+      ['🎁 مكافآت الالتزام ودعوة الأصدقاء', '🎁 Consistency Rewards & Friend Invites'],
       ['👑 تحدي الالتزام — خصم نص قسط', '👑 Consistency Challenge — 50% Off Installment'],
+      ['3 زيارات بدون كسر =', '3 clean visits ='],
+      ['• 6 زيارات =', '• 6 visits ='],
+      ['خصم نص قسط (50%)', '50% Off 1 Installment'],
+      ['زيارات على خصم نص القسط 🎁', 'visits left for 50% off installment 🎁'],
       ['🎁 دعوة VIP حصرية لأصحابك', '🎁 Exclusive VIP Invite for Friends'],
       ['🎁 دعوة صديق VIP — المثبّت هدية', '🎁 Invite a Friend — Free Retainer Gift'],
       ['🎁 دعوة صديق VIP', '🎁 Invite a Friend (VIP)'],
+      ['خصم 15% حصري ✨', 'Exclusive 15% Off ✨'],
+      ['خصم 15% على مقدم التقويم + أولوية حجز 🎁', '15% Off Ortho Down Payment + Priority Booking 🎁'],
+      ['خصم 15% على مقدم التقويم + أولوية حجز', '15% Off Ortho Down Payment + Priority Booking'],
+      ['عشان أتممت رحلة التقويم بنجاح مع د. محمود، بقى عندك ميزة خاصة لأصحابك وعيلتك: أي حد يسجل من رابط دعوتك بياخد', 'Because you completed treatment with Dr. Mahmoud, friends & family who book via your link receive'],
+      ['في أي فرع من الفروع التسعة 🦷✨', 'at any of our 9 clinics 🦷✨'],
+      ['رشّح صديق واحد يبدأ رحلة التقويم مع د. محمود: صاحبك بياخد', 'Invite 1 friend to start orthodontics with Dr. Mahmoud: they get'],
+      ['خصم 10% على المقدم', '10% Off Down Payment'],
+      ['، وإنت بتاخد', ', and you get'],
+      ['المثبّت الشفاف (Retainer) هدية مجاناً 🎁', 'Free Clear Retainer Gift 🎁'],
+      ['المثبّت الشفاف (Retainer) هدية مجاناً', 'Free Clear Retainer Gift'],
+      ['بعد انتهاء قوالبك 😁✨', 'after finishing your aligners 😁✨'],
+      ['بمجرد بدء أول صديق من طرفك', 'Once your first referred friend starts'],
+      ['صاحبك بياخد', 'Your friend gets'],
+      ['، وإنت ليك خصم يصل لـ', ', and you earn up to'],
+      ['3 أقساط + تنظيف مجاني', '3 Installments + Free Cleaning'],
+      ['خصم قسط تقويم هدية (حتى 3 أقساط) 🎁', 'Free Ortho Installment Off (Up to 3) 🎁'],
+      ['🎁 تفاصيل هدايا الـ 3 دعوات', '🎁 3-Invite Tiered Rewards'],
+      ['الدعوة صالحة لمدة 14 يوم وتُفعّل تلقائياً باسم المدعو عند الحجز.', 'Valid for 14 days and applied automatically upon booking.'],
+      ['تُفعّل الهدية تلقائياً في ملفك بمجرد بدء الحالة الجديدة.', 'Gift activates automatically once your friend begins treatment.'],
+      ['تُحسب كل دعوة تلقائياً بمجرد بدء الحالة الجديدة.', 'Each invite counts automatically once your friend begins treatment.'],
       ['📲 ابعت الدعوة على واتساب', '📲 Share Invite on WhatsApp'],
       ['📲 ابعت دعوة الـ 15% على واتساب', '📲 Share 15% Off Invite on WhatsApp'],
       ['✨ شارك إنجاز رحلتك', '✨ Share Your Milestone'],
       ['كارت Stories أنيق بدون صور أسنان', 'Clean Stories card without dental photos'],
       ['صمّم الكارت', 'Create Card'],
+
+      // Help Tab (Emergency, Concierge, Guides, Rating)
+      ['💬 الطوارئ والمساعدة', '💬 Emergency & Help'],
+      ['💬 الطوارئ، الأسئلة، وأدلة العناية', '💬 Emergencies, FAQs & Care Guides'],
+      ['🚨 بلاغ مشكلة في القالب الشفاف', '🚨 Clear Aligner Emergency Report'],
+      ['🚨 خط الطوارئ السريع', '🚨 Fast Emergency Line'],
+      ['القالب ضاع أو اتكسر', 'Lost or cracked aligner tray'],
+      ['Attachment (بروز التثبيت) وقع', 'An Attachment came off'],
+      ['القالب مش راكب كويس (فراغ / Air Gap)', 'Tray not seating properly (Air Gap)'],
+      ['حرف القالب بيعوّر اللثة أو اللسان', 'Sharp aligner edge irritating gums/tongue'],
+      ['ألم شديد أو مشكلة أخرى', 'Severe pain or other issue'],
+      ['براكت وقعت', 'Loose / fallen bracket'],
+      ['سلك بيشك', 'Poking wire'],
+      ['مشكلة في المثبّت', 'Retainer issue'],
+      ['المطاط خلص', 'Out of elastics'],
+      ['ألم أو طوارئ أخرى', 'Pain or other emergency'],
+      ['مثال: رقم القالب أو تفاصيل المشكلة (اختياري)...', 'e.g., Tray number or issue details (Optional)...'],
+      ['تفاصيل إضافية (اختياري)...', 'Additional details (Optional)...'],
       ['📸 إرفاق صورة', '📸 Attach Photo'],
       ['🚨 إرسال البلاغ الآن', '🚨 Send Emergency Report'],
       ['💬 اسأل العيادة', '💬 Ask the Clinic'],
       ['رد فوري', 'Instant Reply'],
+      ['عدد ساعات اللبس؟', 'Daily wear hours?'],
+      ['إزاي أنضف القالب؟', 'How to clean tray?'],
+      ['الأكل والشرب بالقالب؟', 'Eating & drinking?'],
+      ['لو القالب ضاع؟', 'Lost my tray?'],
+      ['إمتى أنقل للقالب الجاي؟', 'When to switch tray?'],
+      ['الأكل الممنوع؟', 'Foods to avoid?'],
+      ['حاسس بشد بعد الجلسة', 'Tightness after visit'],
+      ['ميعادي إمتى؟', 'When is my visit?'],
+      ['اسأل عن قوالب الألاينر أو خطتك...', 'Ask about your aligners or plan...'],
+      ['اكتب سؤالك هنا...', 'Type your question here...'],
       ['✨ إجابة فورية', '✨ Instant Answer'],
       ['📩 ابعت لدكتور محمود', '📩 Message Dr. Mahmoud'],
       ['📚 أدلة العناية بالتقويم الشفاف', '📚 Clear Aligners Care Guides'],
@@ -6364,6 +6498,8 @@
       ['تعليمات الأكل والمثبّت', 'Braces & Retainer tips'],
       ['📲 تثبيت كارتك على شاشة الموبايل', '📲 Install VIP Card on Home Screen'],
       ['فهمت — تمام 👍', 'Got it 👍'],
+
+      // Dates, Badges & Units (Safe whole phrases only — NO bare ' م' or ' ص'!)
       ['🔥 النهارده', '🔥 Today'],
       ['⏰ بكرة', '⏰ Tomorrow'],
       ['حان الموعد', 'Due Now'],
@@ -6373,18 +6509,43 @@
       ['(مكتمل)', '(Full)'],
       ['الأحد ', 'Sun '], ['الاثنين ', 'Mon '], ['الثلاثاء ', 'Tue '],
       ['الأربعاء ', 'Wed '], ['الخميس ', 'Thu '], ['الجمعة ', 'Fri '], ['السبت ', 'Sat '],
-      [' ص', ' AM'], [' م', ' PM']
-    ];
+      ['يناير', 'Jan'], ['فبراير', 'Feb'], ['مارس', 'Mar'], ['أبريل', 'Apr'],
+      ['مايو', 'May'], ['يونيو', 'Jun'], ['يوليو', 'Jul'], ['أغسطس', 'Aug'],
+      ['سبتمبر', 'Sep'], ['أكتوبر', 'Oct'], ['نوفمبر', 'Nov'], ['ديسمبر', 'Dec']
+    ].sort(function(a, b) { return b[0].length - a[0].length; });
 
     function vipTranslateStrEn_(str) {
       let out = String(str || '');
       if (!out || !/[\u0600-\u06FF]/.test(out)) return out;
+
+      // 1) Time AM/PM ONLY when immediately following HH:MM (never corrupts Arabic words starting with م or ص!)
+      out = out.replace(/(\d{1,2}:\d{2})\s*ص(?![\u0600-\u06FF])/g, '$1 AM');
+      out = out.replace(/(\d{1,2}:\d{2})\s*م(?![\u0600-\u06FF])/g, '$1 PM');
+
+      // 2) Dynamic numeric patterns
+      out = out.replace(/(?:باقي|متبقي)\s+(\d+)\s+يوم\s+للقالب\s+(\d+)/g, '$1 days left until Tray $2');
+      out = out.replace(/📸\s*إرسال\s*3\s*صور\s*لفحص\s*القالب\s*(\d+)/g, '📸 Send 3 Photos for Tray $1 Check-in');
+      out = out.replace(/⏳\s*تم إرسال صور القالب\s*(\d+)/g, '⏳ Photos sent for Tray $1');
+      out = out.replace(/⏳\s*تم إرسال صورة التحويل\s*\(([^)]+)\)/g, '⏳ Transfer receipt sent ($1)');
+      out = out.replace(/⚠️\s*تأخير\s*\+(\d+)\s*يوم\s*رحّل موعد الفك/g, '⚠️ +$1d delay shifted debond date');
       out = out.replace(/بعد\s+(\d+)\s+يوم/g, 'In $1 days');
+      out = out.replace(/🔥\s*(\d+)\s+يوم/g, '🔥 $1d streak');
       out = out.replace(/الشهر\s+(\d+)/g, 'Month $1');
       out = out.replace(/القالب\s+(\d+)\s*\/\s*(\d+)/g, 'Tray $1 / $2');
       out = out.replace(/(\d+)\s+لون متاح/g, '$1 colors');
       out = out.replace(/(\d+)\s+صورة/g, '$1 photos');
       out = out.replace(/(\d+)%\s*مدفوع/g, '$1% Paid');
+      out = out.replace(/(\d+)\s+شهر/g, '$1 months');
+      out = out.replace(/^يوم$/g, 'days');
+      out = out.replace(/^أحد$/g, 'Sun');
+      out = out.replace(/^اثنين$/g, 'Mon');
+      out = out.replace(/^ثلاثاء$/g, 'Tue');
+      out = out.replace(/^أربعاء$/g, 'Wed');
+      out = out.replace(/^خميس$/g, 'Thu');
+      out = out.replace(/^جمعة$/g, 'Fri');
+      out = out.replace(/^سبت$/g, 'Sat');
+
+      // 3) Exact dictionary phrases (pre-sorted longest-first)
       for (let i = 0; i < VIP_EN_PHRASES_.length; i++) {
         const pair = VIP_EN_PHRASES_[i];
         if (out.indexOf(pair[0]) !== -1) {
@@ -7706,7 +7867,6 @@
       shell.className = 'vip-theme-' + cfg.theme + ' vip-finish-' + cfg.finish;
       applyVipPatientDir_();
       let h = '<div class="vip-hero-lux vip-hero-clean">';
-      h += renderVipLangToggleHtml_(false);
       h += '<div class="vip-logo-frame">';
       if (cfg.logoMode === 'emblem') {
         h += '<div class="vip-emblem-row"><img src="logo-emblem.png" alt="Dr.Mahmoud Azmy" /><span class="vip-emblem-name">Dr.Mahmoud Azmy</span></div>';
@@ -7719,6 +7879,7 @@
       if (info && info.clinic) {
         h += '<div class="vip-clinic-pill"><span>🏥</span><span>' + esc(info.clinic) + '</span></div>';
       }
+      h += renderVipLangToggleHtml_(false);
       h += '</div>';
 
       h += '<div class="vip-body" style="padding-top:18px;">';
@@ -7947,13 +8108,8 @@
         homeCoreHtml += '<div style="font-size:12.5px;color:var(--vip-muted);font-weight:700;">اختار وأكّد أقرب ميعاد مناسب لحضرتك بضغطة واحدة.</div>';
       }
       const v10b = (!isPublicDemo && info.v10Booking) ? info.v10Booking : null;
-      if (v10b && v10b.sessionLabel && !v10b.isFinished) {
-        homeCoreHtml += '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;">';
-        homeCoreHtml += '<span class="vip-pill-accent" style="font-size:11px;">' + esc(v10b.sessionLabel) + '</span>';
-        if (!info.isBooked && v10b.earliestAllowedArabic && !v10b.earlyOverride) {
-          homeCoreHtml += '<span style="font-size:11px;color:var(--vip-muted);font-weight:700;">• متاح من: ' + esc(v10b.earliestAllowedArabic) + '</span>';
-        }
-        homeCoreHtml += '</div>';
+      if (v10b && v10b.earlyOverride && !v10b.isFinished) {
+        homeCoreHtml += '<div style="margin-top:6px;"><span class="vip-pill-accent" style="font-size:11px;">🚨 موعد طوارئ</span></div>';
       }
 
       if (v10b && v10b.paymentBlocked) {
@@ -8559,7 +8715,6 @@
       // الهيرو الفاخر (ثابت وأنيق في كل الأنظمة)
       applyVipPatientDir_();
       h += '<div class="vip-hero-lux vip-hero-clean">';
-      h += renderVipLangToggleHtml_(false);
       h += '<div class="vip-logo-frame">';
       if (cfg.logoMode === 'emblem') {
         h += '<div class="vip-emblem-row"><img src="logo-emblem.png" alt="Dr.Mahmoud Azmy" /><span class="vip-emblem-name">Dr.Mahmoud Azmy</span></div>';
@@ -8573,6 +8728,7 @@
       if (cfg.showBlackVip !== false && info.loyalty && info.loyalty.isBlackVip) {
         h += '<div><span class="black-vip-crown">👑 BLACK VIP • أولوية طوارئ 24 ساعة</span></div>';
       }
+      h += renderVipLangToggleHtml_(false);
       h += '</div>';
 
       h += '<div class="vip-body">';

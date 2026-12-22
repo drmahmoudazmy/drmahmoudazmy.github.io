@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dr-mahmoud-azmy-pwa-v58';
+const CACHE_NAME = 'dr-mahmoud-azmy-pwa-v60';
 const IDENTITY_CACHE = 'vip-identity-v1';
 const ASSETS = [
   './logo-full.png',
