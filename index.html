@@ -51,8 +51,7 @@
               { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
             ]
           };
-          var blob = new Blob([JSON.stringify(dynManifest)], { type: 'application/manifest+json' });
-          link.href = URL.createObjectURL(blob);
+          link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(dynManifest));
           document.head.appendChild(link);
           return;
         }
@@ -2118,10 +2117,15 @@
 </head>
 <body>
 
+  <div id="bootSplash" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at top,#172026 0%,#0d0d0d 62%,#070809 100%);color:#f3dc98;padding:24px;text-align:center;">
+    <img src="logo-full.png" alt="Dr.Mahmoud Azmy" style="width:190px;max-width:72%;height:auto;border-radius:14px;" />
+    <div style="font-size:13px;font-weight:800;opacity:0.9;">⏳ جاري التحميل...</div>
+  </div>
+
   <div id="patientPortalShell" class="hidden"></div>
   <div id="clinicDeskShell" class="hidden"></div>
 
-  <div id="loginScreen">
+  <div id="loginScreen" class="hidden">
     <div class="login-box">
       <img src="logo-full.png" alt="Dr.Mahmoud Azmy" class="login-brand-img" />
       <p>نظام إدارة عيادات تقويم الأسنان (دورة 28 يوم)</p>
@@ -2250,6 +2254,13 @@
                 if (onSuccess) onSuccess(data.result);
               } else {
                 if (data && data.authError) {
+                  const spAuth = new URLSearchParams(window.location.search);
+                  const isPublicPage = Boolean(spAuth.get('p') || spAuth.get('desk') || spAuth.get('find') || spAuth.get('ref') || spAuth.get('demo'));
+                  if (isPublicPage) {
+                    const errObj = new Error('يرجى تحديث نشر السيرفر (Deploy -> Manage deployments -> New version) لتفعيل الميزة الجديدة.');
+                    if (onFailure) onFailure(errObj);
+                    return;
+                  }
                   localStorage.removeItem('ortho_app_auth');
                   if (onFailure) onFailure(new Error(data.error || 'يرجى إعادة تسجيل الدخول'));
                   setTimeout(function() { location.reload(); }, 900);
@@ -2326,17 +2337,33 @@
       if (qLang === 'en' || qLang === 'ar') {
         try { localStorage.setItem('ortho_site_lang', qLang); } catch (e) {}
       }
-      if (urlParams.get('staff') === '1') {
+      const hideSplash_ = function() {
+        const sp = document.getElementById('bootSplash');
+        if (sp) sp.classList.add('hidden');
+      };
+      const showStaffLogin_ = function() {
+        hideSplash_();
+        document.getElementById('loginScreen').classList.remove('hidden');
+      };
+      document.getElementById('pinField').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') doLogin();
+      });
+
+      const isStaffForce = (urlParams.get('staff') === '1');
+      if (isStaffForce) {
         try {
           localStorage.removeItem('vip_saved_portal_token');
           localStorage.removeItem('desk_saved_token');
+          clearSharedPwaIdentity_();
         } catch (e) {}
       }
       const deskToken = urlParams.get('desk');
       if (deskToken) {
+        hideSplash_();
         try {
           if (!localStorage.getItem('ortho_app_auth') && !localStorage.getItem('ortho_staff_device')) {
             localStorage.setItem('desk_saved_token', deskToken);
+            saveSharedPwaIdentity_('desk', deskToken);
           }
         } catch (e) {}
         openClinicDeskView_(deskToken);
@@ -2344,9 +2371,11 @@
       }
       const portalToken = urlParams.get('p');
       if (portalToken) {
+        hideSplash_();
         try {
           if (!localStorage.getItem('ortho_app_auth') && !localStorage.getItem('ortho_staff_device')) {
             localStorage.setItem('vip_saved_portal_token', portalToken);
+            saveSharedPwaIdentity_('vip', portalToken);
           }
         } catch (e) {}
         openVipPatientPortal_(portalToken);
@@ -2354,14 +2383,21 @@
       }
       const refToken = urlParams.get('ref');
       if (refToken) {
+        hideSplash_();
         openVipReferralLanding_(refToken);
         return;
       }
       if (urlParams.get('demo') === '1') {
+        hideSplash_();
         openVipPublicDemoMode_();
         return;
       }
       if (urlParams.get('find') === '1') {
+        // شاشة فتح كارت المتابعة بدون إظهار شاشة باسورد الدكتور إطلاقاً
+        const sp = document.getElementById('bootSplash');
+        if (sp) {
+          sp.innerHTML = '<img src="logo-full.png" alt="Dr.Mahmoud Azmy" style="width:190px;max-width:72%;height:auto;border-radius:14px;" /><button class="btn btn-primary" style="margin-top:8px;" onclick="openPatientPhoneLookupModal()">🦷 افتح كارتك برقم الموبايل</button><a class="btn btn-outline btn-sm" style="margin-top:4px;color:#e2e8f0;border-color:rgba(255,255,255,0.22);" href="site.html">🏥 العودة لموقع العيادات</a>';
+        }
         openPatientPhoneLookupModal();
         return;
       }
@@ -2370,10 +2406,12 @@
         try {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.role && parsed.pin) {
+            hideSplash_();
             try {
               localStorage.setItem('ortho_staff_device', '1');
               localStorage.removeItem('vip_saved_portal_token');
               localStorage.removeItem('desk_saved_token');
+              clearSharedPwaIdentity_();
             } catch (e) {}
             STATE.pin = parsed.pin;
             enterApp(parsed.role, parsed.name);
@@ -2382,22 +2420,37 @@
         } catch (e) {}
       }
       try {
-        if (!localStorage.getItem('ortho_staff_device')) {
+        if (!isStaffForce && !localStorage.getItem('ortho_staff_device')) {
           const savedDeskToken = (localStorage.getItem('desk_saved_token') || '').trim();
           if (savedDeskToken) {
+            hideSplash_();
             openClinicDeskView_(savedDeskToken);
             return;
           }
           const savedVipToken = (localStorage.getItem('vip_saved_portal_token') || '').trim();
           if (savedVipToken) {
+            hideSplash_();
             openVipPatientPortal_(savedVipToken);
             return;
           }
+          // V10.7: جسر iOS Home Screen — قراءة هوية كارت المريض من CacheStorage المشتركة بين Safari والأيقونة المثبّتة!
+          readSharedPwaIdentity_().then(function(ident) {
+            if (ident && ident.type === 'vip' && ident.token) {
+              hideSplash_();
+              try { localStorage.setItem('vip_saved_portal_token', ident.token); } catch (e) {}
+              openVipPatientPortal_(ident.token);
+            } else if (ident && ident.type === 'desk' && ident.token) {
+              hideSplash_();
+              try { localStorage.setItem('desk_saved_token', ident.token); } catch (e) {}
+              openClinicDeskView_(ident.token);
+            } else {
+              showStaffLogin_();
+            }
+          });
+          return;
         }
       } catch (e) {}
-      document.getElementById('pinField').addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') doLogin();
-      });
+      showStaffLogin_();
     });
 
     function toggleTheme() {
@@ -2407,15 +2460,19 @@
       if (tb) tb.textContent = isDark ? '☀️' : '🌙';
     }
 
+    function normalizePinDigits_(val) {
+      return String(val || '').replace(/[٠-٩]/g, function(d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[۰-۹]/g, function(d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).trim();
+    }
+
     function doLogin() {
-      const pin = document.getElementById('pinField').value;
+      const pin = normalizePinDigits_(document.getElementById('pinField').value);
       document.getElementById('loginErr').textContent = '⏳ جاري التحقق...';
       google.script.run
         .withSuccessHandler(function(res) {
           if (res.ok) {
-            STATE.pin = String(pin || '').trim();
+            STATE.pin = pin;
             localStorage.setItem('ortho_app_auth', JSON.stringify({ role: res.role, name: res.name, pin: STATE.pin }));
-            try { localStorage.setItem('ortho_staff_device', '1'); localStorage.removeItem('vip_saved_portal_token'); localStorage.removeItem('desk_saved_token'); } catch (e) {}
+            try { localStorage.setItem('ortho_staff_device', '1'); localStorage.removeItem('vip_saved_portal_token'); localStorage.removeItem('desk_saved_token'); clearSharedPwaIdentity_(); } catch (e) {}
             enterApp(res.role, res.name);
           } else {
             document.getElementById('loginErr').textContent = res.message || 'خطأ في الدخول';
@@ -2762,7 +2819,7 @@
         if (d.unclosedTodayCount > 0) {
           html += '<div class="alert-box alert-amber" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">';
           html += '<span style="font-size:12px;font-weight:800;">🪑 يوجد ' + d.unclosedTodayCount + ' مريض حاجز النهارده — لا تنسَ تقفيل حضورهم لحساب دورة الـ 28 يوم بدقة.</span>';
-          html += '<button class="btn btn-primary btn-xs" onclick="switchTab('calendar')">افتح المواعيد ←</button></div>';
+          html += '<button class="btn btn-primary btn-xs" onclick="switchTab(\'calendar\')">افتح المواعيد ←</button></div>';
         }
         html += renderApologyLogsBanner_(d.apologyLogs || []);
         html += renderPortalPaymentProofsBanner_(d.portalPaymentProofs || []);
@@ -3637,7 +3694,6 @@
         html += '<button class="btn btn-primary btn-sm" onclick="onSetupWeeklyBackup(this)">🔔 تفعيل النسخ الأسبوعي</button>';
       }
       html += '<button class="btn btn-outline btn-sm" onclick="onRunBackupNow(this)">💾 نسخة احتياطية الآن</button>';
-      html += '<button class="btn btn-outline btn-sm" onclick="openUpdatePinsModal()">🔑 تغيير أرقام الدخول</button>';
       html += '<button class="btn btn-outline btn-sm" onclick="onProtectPatientsSheet(this)">🛡️ حماية سجل المرضى</button>';
       html += '</div></div>';
 
@@ -5475,7 +5531,7 @@
           closeModal();
           showToast((res && res.message) ? res.message : '✅ تم تأكيد الميعاد بنجاح!');
           if (typeof burstGoldConfetti_ === 'function') burstGoldConfetti_();
-          openVipPatientPortal_(window._vipToken);
+          openVipPatientPortal_(window._vipToken, undefined, true);
         })
         .withFailureHandler(function(err) {
           if (btn) { btn.disabled = false; btn.textContent = timeAr; }
@@ -5519,7 +5575,7 @@
         .withSuccessHandler(function(res) {
           closeModal();
           showToast((res && res.message) ? res.message : '✅ تم تسجيل اعتذارك بنجاح');
-          openVipPatientPortal_(window._vipToken);
+          openVipPatientPortal_(window._vipToken, undefined, true);
         })
         .withFailureHandler(function(err) {
           if (btn) { btn.disabled = false; btn.textContent = '✅ تأكيد الاعتذار والترحيل للعيادة القادمة'; }
@@ -5578,7 +5634,7 @@
         .withSuccessHandler(function(res) {
           closeModal();
           showToast((res && res.message) ? res.message : '✅ تم إرسال الإيصال بنجاح!');
-          openVipPatientPortal_(window._vipToken);
+          openVipPatientPortal_(window._vipToken, undefined, true);
         })
         .withFailureHandler(function(err) {
           if (btn) { btn.disabled = false; btn.textContent = '📤 إرسال الإيصال لفتح الحجز'; }
@@ -7496,19 +7552,123 @@
       openModal(html);
     }
 
-    function openVipPatientPortal_(token, manualLast4) {
+    const VIP_ID_CACHE_NAME_ = 'vip-identity-v1';
+
+    function saveSharedPwaIdentity_(type, token) {
+      if (!type || !token || typeof caches === 'undefined') return;
+      try {
+        caches.open(VIP_ID_CACHE_NAME_).then(function(cache) {
+          cache.put('/__pwa_identity__', new Response(JSON.stringify({ type: type, token: token, ts: Date.now() }), {
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }).catch(function() {});
+      } catch (e) {}
+    }
+
+    function clearSharedPwaIdentity_() {
+      if (typeof caches === 'undefined') return;
+      try {
+        caches.open(VIP_ID_CACHE_NAME_).then(function(cache) {
+          cache.delete('/__pwa_identity__');
+        }).catch(function() {});
+      } catch (e) {}
+    }
+
+    function readSharedPwaIdentity_() {
+      if (typeof caches === 'undefined') return Promise.resolve(null);
+      return caches.open(VIP_ID_CACHE_NAME_)
+        .then(function(cache) { return cache.match('/__pwa_identity__'); })
+        .then(function(res) { return res ? res.json() : null; })
+        .catch(function() { return null; });
+    }
+
+    function saveVipCardCache_(token, infoObj) {
+      if (!token || !infoObj || !infoObj.ok || infoObj.needsPhoneVerify) return;
+      const payloadStr = JSON.stringify({ ts: Date.now(), info: infoObj });
+      try { localStorage.setItem('vip_card_cache_v107_' + token, payloadStr); } catch (e) {}
+      if (typeof caches !== 'undefined') {
+        try {
+          caches.open(VIP_ID_CACHE_NAME_).then(function(cache) {
+            cache.put('/__vip_card_' + encodeURIComponent(token), new Response(payloadStr, {
+              headers: { 'Content-Type': 'application/json' }
+            }));
+          }).catch(function() {});
+        } catch (e) {}
+      }
+    }
+
+    function loadVipCardCacheLocal_(token) {
+      try {
+        const raw = localStorage.getItem('vip_card_cache_v107_' + token);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.info && parsed.info.name) return parsed.info;
+      } catch (e) {}
+      return null;
+    }
+
+    function loadVipCardCacheShared_(token) {
+      if (typeof caches === 'undefined') return Promise.resolve(null);
+      return caches.open(VIP_ID_CACHE_NAME_)
+        .then(function(cache) { return cache.match('/__vip_card_' + encodeURIComponent(token)); })
+        .then(function(res) { return res ? res.json() : null; })
+        .then(function(parsed) { return (parsed && parsed.info && parsed.info.name) ? parsed.info : null; })
+        .catch(function() { return null; });
+    }
+
+    function setVipBgSyncBadge_(visible) {
+      let el = document.getElementById('vipBgSyncPill');
+      if (!visible) {
+        if (el) el.remove();
+        return;
+      }
+      if (el) return;
+      const shell = document.getElementById('patientPortalShell');
+      if (!shell) return;
+      el = document.createElement('div');
+      el.id = 'vipBgSyncPill';
+      el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:45;background:rgba(15,23,42,0.88);color:#f3dc98;border:1px solid rgba(212,175,55,0.45);padding:5px 14px;border-radius:999px;font-size:11px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.35);pointer-events:none;';
+      el.textContent = (typeof vipIsEn_ === 'function' && vipIsEn_()) ? '🔄 Updating live data...' : '🔄 جاري تحديث أحدث المواعيد...';
+      shell.appendChild(el);
+    }
+
+    function openVipPatientPortal_(token, manualLast4, forceFresh) {
+      const sp = document.getElementById('bootSplash');
+      if (sp) sp.classList.add('hidden');
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.add('hidden');
       const shell = document.getElementById('patientPortalShell');
       shell.classList.remove('hidden');
       const storageKey = 'vip_p4_' + token;
       const candidateLast4 = manualLast4 !== undefined ? String(manualLast4 || '').trim() : (localStorage.getItem(storageKey) || '');
-      if (manualLast4 === undefined) {
-        shell.innerHTML = '<div class="loader" style="padding-top:90px;">⏳ جاري فتح كارت متابعة التقويم الشخصي...</div>';
+
+      let renderedFromCache = false;
+      if (!forceFresh && manualLast4 === undefined) {
+        const localCached = loadVipCardCacheLocal_(token);
+        if (localCached) {
+          renderedFromCache = true;
+          renderVipPortalView_(localCached, token);
+          setVipBgSyncBadge_(true);
+        } else {
+          shell.innerHTML = '<div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at top,#172026 0%,#0d0d0d 62%,#070809 100%);color:#f3dc98;padding:24px;text-align:center;"><img src="logo-full.png" alt="Dr.Mahmoud Azmy" style="width:190px;max-width:72%;height:auto;border-radius:14px;" /><div style="font-size:13px;font-weight:800;">' + ((typeof vipIsEn_ === 'function' && vipIsEn_()) ? '⏳ Opening your VIP Card...' : '⏳ جاري فتح كارت المتابعة الخاص بك...') + '</div></div>';
+          // محاولة فورية من CacheStorage المشتركة (لآيفون بعد تثبيت الأيقونة مباشرة!)
+          loadVipCardCacheShared_(token).then(function(sharedInfo) {
+            if (sharedInfo && !window._vipFreshArrivedForToken_[token]) {
+              renderedFromCache = true;
+              renderVipPortalView_(sharedInfo, token);
+              setVipBgSyncBadge_(true);
+            }
+          });
+        }
       }
+
+      window._vipFreshArrivedForToken_ = window._vipFreshArrivedForToken_ || {};
+      window._vipFreshArrivedForToken_[token] = false;
 
       google.script.run
         .withSuccessHandler(function(info) {
+          window._vipFreshArrivedForToken_[token] = true;
+          setVipBgSyncBadge_(false);
           if (info && info.needsPhoneVerify) {
             if (info.wrongPhone) {
               try { localStorage.removeItem(storageKey); } catch (e) {}
@@ -7519,9 +7679,21 @@
           if (candidateLast4) {
             try { localStorage.setItem(storageKey, candidateLast4); } catch (e) {}
           }
+          saveVipCardCache_(token, info);
+          // لو المريض فتح نافذة حجز بالفعل أثناء التحديث في الخلفية: نحدّث البيانات بصمت بدون إغلاق الشاشة
+          const modalOpen = document.getElementById('modalBackdrop') && document.getElementById('modalBackdrop').classList.contains('open');
+          if (renderedFromCache && modalOpen) {
+            window._vipInfo = info;
+            return;
+          }
           renderVipPortalView_(info, token);
         })
         .withFailureHandler(function(err) {
+          setVipBgSyncBadge_(false);
+          if (renderedFromCache) {
+            showToast('⚠️ تعذر التحديث من السيرفر — معروض آخر نسخة محفوظة');
+            return;
+          }
           shell.innerHTML = '<div class="vip-body" style="padding-top:60px;"><div class="alert-box alert-red">⚠️ ' + esc(err && err.message ? err.message : 'رابط الكارت غير صالح') + '</div></div>';
         })
         .getPatientPortal(token, candidateLast4);
