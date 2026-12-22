@@ -943,6 +943,99 @@
       border: 1px solid rgba(248, 113, 113, 0.45);
       color: #fca5a5;
     }
+    /* VIP Follow-Up Patient Card Banner (Obsidian & Gold) */
+    .vip-return-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18) 0%, rgba(28, 23, 14, 0.94) 55%, rgba(16, 14, 11, 0.98) 100%);
+      border: 1.5px solid rgba(212, 175, 55, 0.56);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(243, 220, 152, 0.22);
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.14s ease, border-color 0.15s ease;
+    }
+    .vip-return-banner:hover {
+      border-color: rgba(243, 220, 152, 0.85);
+    }
+    .vip-return-banner:active {
+      transform: scale(0.985);
+    }
+    .vip-return-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--gold-soft);
+      line-height: 1.3;
+      margin-bottom: 2px;
+    }
+    .vip-return-sub {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #d6cebe;
+      line-height: 1.45;
+    }
+    .vip-return-cta {
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.34);
+    }
+
+    /* Prominent Top Language Switcher (AR / EN) */
+    .top-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .lang-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(212, 175, 55, 0.52);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+      flex-shrink: 0;
+      direction: ltr;
+    }
+    .lang-seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--gold-soft);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .lang-seg-btn.active {
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      box-shadow: 0 2px 10px rgba(212, 175, 55, 0.4);
+    }
+    html[dir="ltr"] .clinic-tile,
+    html[dir="ltr"] .book-option-btn { text-align: left; }
+    html[dir="ltr"] .guide-item { padding-right: 0; padding-left: 13px; }
+    html[dir="ltr"] .guide-item::before { right: auto; left: 0; }
+    html[dir="ltr"] .arrow-badge { transform: scaleX(-1); }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -951,9 +1044,13 @@
     <div class="frame">
       <div class="content-layer">
 
-        <!-- 1) Top Pill -->
-        <div class="top-pill-wrap">
+        <!-- 1) Top Bar: Hero Pill + Prominent AR/EN Language Switcher -->
+        <div class="top-bar-row">
           <div class="top-pill" id="topHeroPill">حجز ميعاد تقويم الأسنان • Orthodontic Booking</div>
+          <div class="lang-toggle-pill" role="group" aria-label="Language">
+            <button type="button" class="lang-seg-btn active" id="siteLangAr" onclick="setSiteLang('ar')">🌐 عربي</button>
+            <button type="button" class="lang-seg-btn" id="siteLangEn" onclick="setSiteLang('en')">EN</button>
+          </div>
         </div>
 
         <!-- 2) Original Brand Logo (Blended Transparently) -->
@@ -967,7 +1064,7 @@
               alt="Dr. Mahmoud Azmy — Orthodontist"
             />
           </div>
-          <div class="brand-cred">
+          <div class="brand-cred" id="siteBrandCred">
             <span><b>زمالة الكلية الملكية للجراحين</b> بريطانيا - إدنبرة • <b>RCSED</b></span>
           </div>
         </div>
@@ -984,19 +1081,19 @@
           <div class="stats-grid">
             <div class="stat-card">
               <div class="stat-num" data-count="9">9</div>
-              <div class="stat-lbl">فروع القاهرة والجيزة</div>
+              <div class="stat-lbl" id="kpiLbl1">فروع القاهرة والجيزة</div>
             </div>
             <div class="stat-card">
               <div class="stat-num" data-count="28">28</div>
-              <div class="stat-lbl">يوم دورة المتابعة</div>
+              <div class="stat-lbl" id="kpiLbl2">يوم دورة المتابعة</div>
             </div>
             <div class="stat-card">
               <div class="stat-num">RCSED</div>
-              <div class="stat-lbl">إدنبرة — بريطانيا</div>
+              <div class="stat-lbl" id="kpiLbl3">إدنبرة — بريطانيا</div>
             </div>
             <div class="stat-card">
               <div class="stat-num">VIP</div>
-              <div class="stat-lbl">كارت متابعة رقمي</div>
+              <div class="stat-lbl" id="kpiLbl4">كارت متابعة رقمي</div>
             </div>
           </div>
 
@@ -1009,6 +1106,14 @@
 
           <!-- TAB 1: All 9 Clinics Side-by-Side (Zero Scrolling!) -->
           <div class="tab-pane active" id="pane_clinics">
+            <a class="vip-return-banner" id="siteVipBanner" href="./?find=1">
+              <div style="min-width:0;flex:1;">
+                <div class="vip-return-title" id="vipBanTitle">🌟 مريض متابعة حالي؟ افتح كارتك الشخصي</div>
+                <div class="vip-return-sub" id="vipBanSub">احجز أو عدّل ميعادك بضغطة واحدة برقم موبايلك بدون إعادة كتابة بياناتك</div>
+              </div>
+              <span class="vip-return-cta" id="vipBanCta">افتح كارتك ←</span>
+            </a>
+
             <div class="region-bar">
               <button class="region-chip active" id="reg_all" onclick="filterClinicsRegion('all')">الكل (9)</button>
               <button class="region-chip" id="reg_cairo" onclick="filterClinicsRegion('cairo')">القاهرة (6)</button>
@@ -1016,7 +1121,7 @@
             </div>
 
             <div class="clinics-grid" id="clinicsGrid">
-              <button class="clinic-tile" data-region="cairo" onclick="openClinicSheet('bendary')">
+              <button class="clinic-tile" data-region="cairo" data-slug="bendary" onclick="openClinicSheet('bendary')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>المنيل</span></div>
                   <div class="clinic-name-txt">Bendary Dental Clinic</div>
@@ -1024,7 +1129,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile" data-region="cairo" onclick="openClinicSheet('sdc')">
+              <button class="clinic-tile" data-region="cairo" data-slug="sdc" onclick="openClinicSheet('sdc')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>المنيل</span></div>
                   <div class="clinic-name-txt">سرور • SDC</div>
@@ -1032,7 +1137,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile" data-region="cairo" onclick="openClinicSheet('perla')">
+              <button class="clinic-tile" data-region="cairo" data-slug="perla" onclick="openClinicSheet('perla')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>التجمع الخامس</span></div>
                   <div class="clinic-name-txt">Perla Dental Clinic</div>
@@ -1040,7 +1145,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile" data-region="cairo" onclick="openClinicSheet('eldawaa')">
+              <button class="clinic-tile" data-region="cairo" data-slug="eldawaa" onclick="openClinicSheet('eldawaa')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>التجمع الخامس</span></div>
                   <div class="clinic-name-txt">Dar Eldawaa</div>
@@ -1048,7 +1153,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile" data-region="giza" onclick="openClinicSheet('eterna')">
+              <button class="clinic-tile" data-region="giza" data-slug="eterna" onclick="openClinicSheet('eterna')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>الشيخ زايد</span></div>
                   <div class="clinic-name-txt">Eterna Dental Clinic</div>
@@ -1056,7 +1161,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile" data-region="cairo" onclick="openClinicSheet('smile')">
+              <button class="clinic-tile" data-region="cairo" data-slug="smile" onclick="openClinicSheet('smile')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>المقطم</span></div>
                   <div class="clinic-name-txt">Dr. Smile</div>
@@ -1064,7 +1169,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile" data-region="cairo" onclick="openClinicSheet('alaa')">
+              <button class="clinic-tile" data-region="cairo" data-slug="alaa" onclick="openClinicSheet('alaa')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>مدينة نصر</span></div>
                   <div class="clinic-name-txt">Alaa Eldin Dental Clinic</div>
@@ -1072,7 +1177,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile" data-region="giza" onclick="openClinicSheet('paradise')">
+              <button class="clinic-tile" data-region="giza" data-slug="paradise" onclick="openClinicSheet('paradise')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>حدائق أكتوبر</span></div>
                   <div class="clinic-name-txt">Paradise Dental Clinic</div>
@@ -1080,7 +1185,7 @@
                 <span class="arrow-badge">←</span>
               </button>
 
-              <button class="clinic-tile span-mobile-full" data-region="giza" onclick="openClinicSheet('kerdasa')">
+              <button class="clinic-tile span-mobile-full" data-region="giza" data-slug="kerdasa" onclick="openClinicSheet('kerdasa')">
                 <div class="clinic-meta-col">
                   <div class="clinic-area-inline"><span class="area-dot"></span><span>كرداسة</span></div>
                   <div class="clinic-name-txt">Kerdasa Dental Clinic</div>
@@ -1094,41 +1199,42 @@
           <div class="tab-pane" id="pane_aligners">
             <div class="lux-card">
               <div class="lux-card-title">
-                <span>✨ التقييم الرقمي المجاني لـ Aligners</span>
-                <span class="align-pct-pill">48-72 ساعة</span>
+                <span id="alCard1Title">✨ التقييم الرقمي المجاني لـ Aligners</span>
+                <span class="align-pct-pill" id="alCard1Pill">48-72 ساعة</span>
               </div>
-              <div class="lux-card-sub">
+              <div class="lux-card-sub" id="alCard1Sub">
                 عايز تعرف هل حالتك مناسبة للتقويم الشفاف (Clear Aligners) والمدة التقديرية قبل ما تزور العيادة؟ ارفع ملف الأشعة (Ortho File) أو اطلب روشتة أشعة معتمدة، ود. محمود عزمي هيراجع حالتك شخصياً ويبعتلك تقرير مفصّل مجاناً.
               </div>
-              <a class="cta-gold" href="https://drmahmoudazmy.github.io/aligners.html" target="_blank" rel="noopener noreferrer">
+              <a class="cta-gold" id="alCard1Btn" href="https://drmahmoudazmy.github.io/aligners.html" target="_blank" rel="noopener noreferrer">
                 ✨ ابدأ تقييم التقويم الشفاف المجاني ←
               </a>
             </div>
 
             <div class="lux-card">
-              <div class="lux-card-title"><span>🦷 التقويم الثابت والمتابعة الذكية</span></div>
-              <div class="lux-card-sub">
+              <div class="lux-card-title"><span id="alCard2Title">🦷 التقويم الثابت والمتابعة الذكية</span></div>
+              <div class="lux-card-sub" id="alCard2Sub">
                 متابعة دقيقة كل <b>28 يوم</b> بأحدث بروتوكولات التقويم المعدني والسيراميك وتوجيه النمو للأطفال، مع كارت متابعة شخصي رقمي (VIP Pass) مجاناً لكل مريض.
               </div>
-              <button class="cta-outline" onclick="switchSiteTab('clinics')">📅 اختر أقرب فرع لحجز الكشف</button>
+              <button class="cta-outline" id="alCard2Btn" onclick="switchSiteTab('clinics')">📅 اختر أقرب فرع لحجز الكشف</button>
             </div>
           </div>
 
           <!-- TAB 3: Patient Guides & VIP Pass Demo -->
           <div class="tab-pane" id="pane_guides">
             <div class="lux-card">
-              <div class="lux-card-title"><span>🌟 كارت المريض الشخصي (VIP Pass)</span></div>
-              <div class="lux-card-sub">
+              <div class="lux-card-title"><span id="vipCardTitle">🌟 كارت المريض الشخصي (VIP Pass)</span></div>
+              <div class="lux-card-sub" id="vipCardSub">
                 كل مريض معانا بياخد كارت رقمي خاص بيه يتابع منه ميعاده، عدّاد الفك، ألوان الأستك، صور قبل وبعد، وخط الطوارئ السريع. جرّب المعاينة الحية بنفسك:
               </div>
-              <a class="cta-gold" href="https://drmahmoudazmy.github.io/?demo=1" target="_blank" rel="noopener noreferrer">
-                👁️ جرّب كارت المريض VIP الآن ✨
-              </a>
+              <div class="btn-row-2">
+                <a class="cta-gold" id="vipOpenPhoneBtn" href="./?find=1">🔓 افتح كارتك برقم الموبايل</a>
+                <a class="cta-outline" id="vipDemoBtn" style="border-color:rgba(212,175,55,0.48);color:#f3dc98;" href="./?demo=1" target="_blank" rel="noopener noreferrer">👁️ معاينة تجريبية ✨</a>
+              </div>
             </div>
 
             <div class="lux-card">
-              <div class="lux-card-title"><span>📚 أدلة العناية بالتقويم • Patient Guides</span></div>
-              <div class="lux-card-sub">
+              <div class="lux-card-title"><span id="guidesCardTitle">📚 أدلة العناية بالتقويم • Patient Guides</span></div>
+              <div class="lux-card-sub" id="guidesCardSub">
                 دليل شامل للأكل المسموح والممنوع، طرق التنظيف اليومي، والعناية بالمثبّت بعد فك التقويم للحفاظ على ابتسامتك مدى الحياة.
               </div>
               <div class="btn-row-2">
@@ -1198,6 +1304,154 @@
   </div>
 
   <script>
+    const SITE_LANG_KEY = 'ortho_site_lang';
+    let _siteLang = (function() {
+      try {
+        const up = new URLSearchParams(window.location.search);
+        const ql = (up.get('lang') || '').trim().toLowerCase();
+        if (ql === 'en' || ql === 'ar') {
+          localStorage.setItem(SITE_LANG_KEY, ql);
+          return ql;
+        }
+        const saved = (localStorage.getItem(SITE_LANG_KEY) || '').trim().toLowerCase();
+        if (saved === 'en' || saved === 'ar') return saved;
+      } catch (e) {}
+      return 'ar';
+    })();
+
+    const CLINIC_EN_META = {
+      bendary:  { name: 'Bendary Dental Clinic',    area: 'El Manial' },
+      sdc:      { name: 'Srour Dental • SDC',       area: 'El Manial' },
+      perla:    { name: 'Perla Dental Clinic',      area: 'New Cairo (5th Settlement)' },
+      eldawaa:  { name: 'Dar Eldawaa',              area: 'New Cairo (5th Settlement)' },
+      eterna:   { name: 'Eterna Dental Clinic',     area: 'Sheikh Zayed' },
+      smile:    { name: 'Dr. Smile',                area: 'Mokattam' },
+      alaa:     { name: 'Alaa Eldin Dental Clinic', area: 'Nasr City' },
+      paradise: { name: 'Paradise Dental Clinic',   area: 'Hadayek October' },
+      kerdasa:  { name: 'Kerdasa Dental Clinic',    area: 'Kerdasa' }
+    };
+
+    function isEn_() { return _siteLang === 'en'; }
+    function st_(ar, en) { return isEn_() ? en : ar; }
+    function clinicDisplayName_(slug, fallbackName) {
+      if (isEn_() && CLINIC_EN_META[slug]) return CLINIC_EN_META[slug].name;
+      return fallbackName || (FALLBACK_CLINICS[slug] && FALLBACK_CLINICS[slug].name) || '';
+    }
+    function clinicDisplayArea_(slug, fallbackArea) {
+      if (isEn_() && CLINIC_EN_META[slug]) return CLINIC_EN_META[slug].area;
+      return fallbackArea || (FALLBACK_CLINICS[slug] && FALLBACK_CLINICS[slug].area) || '';
+    }
+
+    function setSiteLang(lang) {
+      _siteLang = (lang === 'en') ? 'en' : 'ar';
+      try { localStorage.setItem(SITE_LANG_KEY, _siteLang); } catch (e) {}
+      applySiteLang_();
+      if (_activeGuideKey) renderGuideView_(_activeGuideKey);
+      else if (_activeSoloSlug) renderSoloClinicView_(_activeSoloSlug);
+      const cm = document.getElementById('clinicModal');
+      if (cm && cm.classList.contains('open') && window._lastOpenClinicSlug) {
+        openClinicSheet(window._lastOpenClinicSlug);
+      }
+    }
+
+    function applySiteLang_() {
+      const en = isEn_();
+      document.documentElement.lang = en ? 'en' : 'ar';
+      document.documentElement.dir = en ? 'ltr' : 'rtl';
+
+      const bAr = document.getElementById('siteLangAr');
+      const bEn = document.getElementById('siteLangEn');
+      if (bAr) bAr.classList.toggle('active', !en);
+      if (bEn) bEn.classList.toggle('active', en);
+
+      const pill = document.getElementById('topHeroPill');
+      if (pill && !_activeGuideKey && !_activeSoloSlug) {
+        pill.textContent = en ? 'Orthodontic Booking • Dr. Mahmoud Azmy' : 'حجز ميعاد تقويم الأسنان • Orthodontic Booking';
+      }
+      const cred = document.getElementById('siteBrandCred');
+      if (cred) {
+        cred.innerHTML = en
+          ? '<span><b>Royal College of Surgeons of Edinburgh</b> • UK • <b>RCSED</b></span>'
+          : '<span><b>زمالة الكلية الملكية للجراحين</b> بريطانيا - إدنبرة • <b>RCSED</b></span>';
+      }
+
+      const setTxt = function(id, ar, enVal) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = en ? enVal : ar;
+      };
+      const setHtml = function(id, ar, enVal) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = en ? enVal : ar;
+      };
+
+      setTxt('kpiLbl1', 'فروع القاهرة والجيزة', 'Cairo & Giza Clinics');
+      setTxt('kpiLbl2', 'يوم دورة المتابعة', 'Day Follow-up Cycle');
+      setTxt('kpiLbl3', 'إدنبرة — بريطانيا', 'Edinburgh — UK');
+      setTxt('kpiLbl4', 'كارت متابعة رقمي', 'Digital VIP Pass');
+
+      setTxt('tabBtn_clinics', '🏥 الفروع والحجز', '🏥 Clinics & Booking');
+      setTxt('tabBtn_aligners', '✨ Aligners', '✨ Aligners');
+      setTxt('tabBtn_guides', '📚 الأدلة و VIP', '📚 Guides & VIP');
+
+      setTxt('vipBanTitle', '🌟 مريض متابعة حالي؟ افتح كارتك الشخصي', '🌟 Returning Patient? Open Your VIP Card');
+      setTxt('vipBanSub', 'احجز أو عدّل ميعادك بضغطة واحدة برقم موبايلك بدون إعادة كتابة بياناتك', 'Book or reschedule in 1 tap using your phone — no re-entering details');
+      setTxt('vipBanCta', 'افتح كارتك ←', 'Open Card →');
+
+      const findHref = './?find=1&lang=' + _siteLang;
+      const vb = document.getElementById('siteVipBanner');
+      if (vb) vb.href = findHref;
+      const vob = document.getElementById('vipOpenPhoneBtn');
+      if (vob) vob.href = findHref;
+      const vdb = document.getElementById('vipDemoBtn');
+      if (vdb) vdb.href = './?demo=1&lang=' + _siteLang;
+
+      setTxt('reg_all', 'الكل (9)', 'All (9)');
+      setTxt('reg_cairo', 'القاهرة (6)', 'Cairo (6)');
+      setTxt('reg_giza', 'الجيزة وأكتوبر (3)', 'Giza & October (3)');
+
+      document.querySelectorAll('#clinicsGrid .clinic-tile').forEach(function(tile) {
+        const slug = tile.getAttribute('data-slug');
+        if (!slug || !FALLBACK_CLINICS[slug]) return;
+        const areaSpan = tile.querySelector('.clinic-area-inline span:last-child');
+        const nameEl = tile.querySelector('.clinic-name-txt');
+        if (areaSpan) areaSpan.textContent = clinicDisplayArea_(slug, FALLBACK_CLINICS[slug].area);
+        if (nameEl) nameEl.textContent = clinicDisplayName_(slug, slug === 'sdc' ? 'سرور • SDC' : FALLBACK_CLINICS[slug].name);
+      });
+
+      setTxt('alCard1Title', '✨ التقييم الرقمي المجاني لـ Aligners', '✨ Free Digital Clear Aligners Assessment');
+      setTxt('alCard1Pill', '48-72 ساعة', '48–72 hrs');
+      setTxt('alCard1Sub',
+        'عايز تعرف هل حالتك مناسبة للتقويم الشفاف (Clear Aligners) والمدة التقديرية قبل ما تزور العيادة؟ ارفع ملف الأشعة (Ortho File) أو اطلب روشتة أشعة معتمدة، ود. محمود عزمي هيراجع حالتك شخصياً ويبعتلك تقرير مفصّل مجاناً.',
+        'Want to know if Clear Aligners suit your case and estimate your treatment duration before visiting? Upload your Ortho File or request an X-ray referral — Dr. Mahmoud Azmy will personally review your case and send a detailed free report.'
+      );
+      setTxt('alCard1Btn', '✨ ابدأ تقييم التقويم الشفاف المجاني ←', '✨ Start Free Aligners Assessment →');
+
+      setTxt('alCard2Title', '🦷 التقويم الثابت والمتابعة الذكية', '🦷 Fixed Braces & Smart 28-Day Care');
+      setHtml('alCard2Sub',
+        'متابعة دقيقة كل <b>28 يوم</b> بأحدث بروتوكولات التقويم المعدني والسيراميك وتوجيه النمو للأطفال، مع كارت متابعة شخصي رقمي (VIP Pass) مجاناً لكل مريض.',
+        'Precise follow-ups every <b>28 days</b> using modern metal, ceramic, and growth-guidance orthodontics — with a free personal digital VIP Pass for every patient.'
+      );
+      setTxt('alCard2Btn', '📅 اختر أقرب فرع لحجز الكشف', '📅 Choose Nearest Branch to Book');
+
+      setTxt('vipCardTitle', '🌟 كارت المريض الشخصي (VIP Pass)', '🌟 Personal Patient VIP Pass');
+      setTxt('vipCardSub',
+        'كل مريض معانا بياخد كارت رقمي خاص بيه يتابع منه ميعاده، عدّاد الفك، ألوان الأستك، صور قبل وبعد، وخط الطوارئ السريع. جرّب المعاينة الحية بنفسك:',
+        'Every orthodontic patient gets a personal digital card to book/reschedule visits, track debond countdown, choose braces colors, view before/after progress, and access fast emergency triage:'
+      );
+      setTxt('vipOpenPhoneBtn', '🔓 افتح كارتك برقم الموبايل', '🔓 Open Your Card by Phone');
+      setTxt('vipDemoBtn', '👁️ معاينة تجريبية ✨', '👁️ Live Demo ✨');
+
+      setTxt('guidesCardTitle', '📚 أدلة العناية بالتقويم • Patient Guides', '📚 Orthodontic Care Guides');
+      setTxt('guidesCardSub',
+        'دليل شامل للأكل المسموح والممنوع، طرق التنظيف اليومي، والعناية بالمثبّت بعد فك التقويم للحفاظ على ابتسامتك مدى الحياة.',
+        'Complete guide covering foods to avoid, daily brushing & hygiene routines, and post-braces retainer care to keep your smile aligned for life.'
+      );
+      setTxt('guideAfterBtn', '🦷 تعليمات ما بعد التركيب', '🦷 After-Bonding Care Guide');
+      setTxt('guideRetainerBtn', '😁 دليل المثبّت (Retainer)', '😁 Retainer Care Guide');
+      setTxt('footAfterBtn', 'تعليمات ما بعد التركيب', 'After-Bonding Guide');
+      setTxt('footRetainerBtn', 'دليل المثبّت (Retainer)', 'Retainer Guide');
+    }
+
     const SITE_API_URL = 'https://script.google.com/macros/s/AKfycbzGWouU1eqY-j6ij68GRZnimMC-FDMz1hKT-9tp_OriPYherAzwOCeSemWgDGKVoxGL/exec';
 
     const FALLBACK_CLINICS = {
@@ -1293,138 +1547,117 @@
       if (!guideBox) return;
       guideBox.classList.remove('hidden');
 
+      const en = isEn_();
       document.title = isRetainer
-        ? 'دليل المثبّت (Retainer) — Dr.Mahmoud Azmy'
-        : 'دليل العناية بالتقويم — Dr.Mahmoud Azmy';
+        ? (en ? 'Retainer Care Guide — Dr.Mahmoud Azmy' : 'دليل المثبّت (Retainer) — Dr.Mahmoud Azmy')
+        : (en ? 'Braces Care Guide — Dr.Mahmoud Azmy' : 'دليل العناية بالتقويم — Dr.Mahmoud Azmy');
       if (pill) {
         pill.textContent = isRetainer
-          ? 'تعليمات ما بعد فك التقويم • Retainer Care'
-          : 'تعليمات ما بعد تركيب التقويم • Braces Care';
+          ? (en ? 'Post-Braces Instructions • Retainer Care' : 'تعليمات ما بعد فك التقويم • Retainer Care')
+          : (en ? 'After-Bonding Instructions • Braces Care' : 'تعليمات ما بعد تركيب التقويم • Braces Care');
       }
 
-      // Resolve WhatsApp contact link (clinic secretary if opened from solo clinic, else main WhatsApp)
       let waHref = _mainWhatsappUrl || '';
       if (_activeSoloSlug && LIVE_CLINICS[_activeSoloSlug] && LIVE_CLINICS[_activeSoloSlug].secretaryWa) {
         const cObj = LIVE_CLINICS[_activeSoloSlug];
         const msg = isRetainer
-          ? ('أهلاً 👋 عندي استفسار بخصوص المثبّت (Retainer) — عيادة ' + cObj.name)
-          : ('أهلاً 👋 عندي استفسار أو طوارئ بخصوص التقويم — عيادة ' + cObj.name);
+          ? (en ? ('Hello 👋 I have a question about my Retainer — ' + cObj.name) : ('أهلاً 👋 عندي استفسار بخصوص المثبّت (Retainer) — عيادة ' + cObj.name))
+          : (en ? ('Hello 👋 I have an orthodontic question/emergency — ' + cObj.name) : ('أهلاً 👋 عندي استفسار أو طوارئ بخصوص التقويم — عيادة ' + cObj.name));
         waHref = 'https://wa.me/' + cObj.secretaryWa + '?text=' + encodeURIComponent(msg);
       }
 
       let h = '';
-      // Quick Switcher between the 2 Guides
       h += '<div class="guide-switcher">';
-      h += '<button class="guide-sw-btn ' + (!isRetainer ? 'active' : '') + '" onclick="openBuiltInGuide(\'after-bonding\')">🦷 تعليمات ما بعد التركيب</button>';
-      h += '<button class="guide-sw-btn ' + (isRetainer ? 'active' : '') + '" onclick="openBuiltInGuide(\'retainer\')">😁 دليل المثبّت (Retainer)</button>';
+      h += '<button class="guide-sw-btn ' + (!isRetainer ? 'active' : '') + '" onclick="openBuiltInGuide(\'after-bonding\')">' + st_('🦷 تعليمات ما بعد التركيب', '🦷 After-Bonding Guide') + '</button>';
+      h += '<button class="guide-sw-btn ' + (isRetainer ? 'active' : '') + '" onclick="openBuiltInGuide(\'retainer\')">' + st_('😁 دليل المثبّت (Retainer)', '😁 Retainer Guide') + '</button>';
       h += '</div>';
 
       if (!isRetainer) {
-        // ============================================================
-        // GUIDE 1: دليل العناية بالتقويم (Braces Care) — EXACT ORIGINAL TEXT
-        // ============================================================
-        h += '<div class="guide-head-card">';
-        h += '<div class="guide-head-title">دليل العناية بالتقويم</div>';
-        h += '<div class="guide-head-sub">التزامك بالتعليمات البسيطة دي بيحافظ على البراكت سليمة ويخلّص التقويم في أسرع وقت وبأفضل نتيجة.</div>';
-        h += '</div>';
-
-        // Card 1: الأكل الممنوع
-        h += '<div class="guide-card warn-card">';
-        h += '<div class="guide-card-title"><span class="g-dot"></span><span>الأكل الممنوع (لحماية التقويم من الفك أو الكسر)</span></div>';
-        h += '<ul class="guide-list">';
-        h += '<li class="guide-item"><b>المقرمشات والأكل الناشف:</b>';
-        h += '<div class="food-pills-row">';
-        ['المكسرات', 'الشيبسي', 'الفشار', 'البقسماط', 'الفراخ المقرمشة'].forEach(function(item) {
-          h += '<span class="food-pill">' + item + '</span>';
-        });
-        h += '</div></li>';
-        h += '<li class="guide-item"><b>الأكل اللي بيلزق (Sticky):</b>';
-        h += '<div class="food-pills-row">';
-        ['اللبان', 'الطوفي', 'الجيلي كولا', 'الكراميل'].forEach(function(item) {
-          h += '<span class="food-pill">' + item + '</span>';
-        });
-        h += '</div></li>';
-        h += '<li class="guide-item"><b>بلاش قطم مباشر:</b> أي فاكهة ناشفة (زي التفاح أو الجزر) أو سندوتش ناشف يتقطّع قطع صغيرة ويتاكل على الضروس مش بالأسنان الأمامية.</li>';
-        h += '</ul></div>';
-
-        // Card 2: النظافة والراحة اليومية
-        h += '<div class="guide-card">';
-        h += '<div class="guide-card-title"><span class="g-dot"></span><span>النظافة والراحة اليومية</span></div>';
-        h += '<ul class="guide-list">';
-        h += '<li class="guide-item"><b>أول 3-5 أيام:</b> طبيعي تحس بشد أو وجع خفيف وقت الأكل؛ خلي أكلك طري (شوربة، زبادي، مكرونة، بطاطس مهروسة) واستخدم مسكنك المعتاد عند اللزوم.</li>';
-        h += '<li class="guide-item"><b>غسيل الأسنان:</b> بعد كل وجبة بفرشاة التقويم، مع الفرشاة الصغيرة بين البراكت (Interdental Brush) أو الخيط المائي لحماية اللثة ومنع التصبغات.</li>';
-        h += '<li class="guide-item"><b>الشمع الطبي (Wax):</b> لو أي طرف بيحتك بالخد أو الشفايف، نشّف المكان وحط قطعة شمع صغيرة عليه لحد ما الفم يتعود.</li>';
-        h += '</ul></div>';
-
-        // Card 3: إمتى تتواصل معانا فوراً؟
-        h += '<div class="guide-card amber-card">';
-        h += '<div class="guide-card-title"><span class="g-dot"></span><span>إمتى تتواصل معانا فوراً؟</span></div>';
-        h += '<ul class="guide-list">';
-        h += '<li class="guide-item">لو <b>براكت اتفك</b> أو <b>سلك بيشوك</b> أو لاحظت أي جزء بيتحرك، ابعتلنا على واتساب فوراً عشان نرتبلك ميعاد سريع وما نأخرش خطة العلاج.</li>';
-        h += '</ul></div>';
+        if (en) {
+          h += '<div class="guide-head-card"><div class="guide-head-title">Braces Care Guide</div><div class="guide-head-sub">Following these simple guidelines keeps your brackets intact and helps finish your orthodontic treatment faster with the best results.</div></div>';
+          h += '<div class="guide-card warn-card"><div class="guide-card-title"><span class="g-dot"></span><span>Foods to Avoid (To Prevent Broken Brackets)</span></div><ul class="guide-list">';
+          h += '<li class="guide-item"><b>Hard & Crunchy Foods:</b><div class="food-pills-row">';
+          ['Nuts', 'Chips', 'Popcorn', 'Rusks / Dry Bread', 'Crispy Fried Chicken'].forEach(function(item) { h += '<span class="food-pill">' + item + '</span>'; });
+          h += '</div></li>';
+          h += '<li class="guide-item"><b>Sticky Foods:</b><div class="food-pills-row">';
+          ['Chewing Gum', 'Toffee', 'Gummy Candy', 'Caramel'].forEach(function(item) { h += '<span class="food-pill">' + item + '</span>'; });
+          h += '</div></li>';
+          h += '<li class="guide-item"><b>No Direct Biting:</b> Cut firm fruits (like apples or carrots) or crusty sandwiches into small pieces and chew on your back teeth, never with front teeth.</li>';
+          h += '</ul></div>';
+          h += '<div class="guide-card"><div class="guide-card-title"><span class="g-dot"></span><span>Daily Hygiene & Comfort</span></div><ul class="guide-list">';
+          h += '<li class="guide-item"><b>First 3–5 Days:</b> Mild tightness or tenderness while chewing is completely normal. Stick to soft foods (soup, yogurt, pasta, mashed potatoes) and use your usual pain reliever if needed.</li>';
+          h += '<li class="guide-item"><b>Brushing:</b> Brush after every meal using an orthodontic toothbrush, plus an interdental brush or water flosser around brackets to protect gums and prevent staining.</li>';
+          h += '<li class="guide-item"><b>Orthodontic Wax:</b> If any bracket or wire rubs your cheek or lips, dry the area and place a small piece of wax over it until your mouth adjusts.</li>';
+          h += '</ul></div>';
+          h += '<div class="guide-card amber-card"><div class="guide-card-title"><span class="g-dot"></span><span>When to Contact Us Immediately?</span></div><ul class="guide-list">';
+          h += '<li class="guide-item">If a <b>bracket comes loose</b>, a <b>wire is poking</b>, or any part feels loose, message us on WhatsApp right away so we can arrange a quick fix without delaying your plan.</li>';
+          h += '</ul></div>';
+        } else {
+          h += '<div class="guide-head-card"><div class="guide-head-title">دليل العناية بالتقويم</div><div class="guide-head-sub">التزامك بالتعليمات البسيطة دي بيحافظ على البراكت سليمة ويخلّص التقويم في أسرع وقت وبأفضل نتيجة.</div></div>';
+          h += '<div class="guide-card warn-card"><div class="guide-card-title"><span class="g-dot"></span><span>الأكل الممنوع (لحماية التقويم من الفك أو الكسر)</span></div><ul class="guide-list">';
+          h += '<li class="guide-item"><b>المقرمشات والأكل الناشف:</b><div class="food-pills-row">';
+          ['المكسرات', 'الشيبسي', 'الفشار', 'البقسماط', 'الفراخ المقرمشة'].forEach(function(item) { h += '<span class="food-pill">' + item + '</span>'; });
+          h += '</div></li>';
+          h += '<li class="guide-item"><b>الأكل اللي بيلزق (Sticky):</b><div class="food-pills-row">';
+          ['اللبان', 'الطوفي', 'الجيلي كولا', 'الكراميل'].forEach(function(item) { h += '<span class="food-pill">' + item + '</span>'; });
+          h += '</div></li>';
+          h += '<li class="guide-item"><b>بلاش قطم مباشر:</b> أي فاكهة ناشفة (زي التفاح أو الجزر) أو سندوتش ناشف يتقطّع قطع صغيرة ويتاكل على الضروس مش بالأسنان الأمامية.</li>';
+          h += '</ul></div>';
+          h += '<div class="guide-card"><div class="guide-card-title"><span class="g-dot"></span><span>النظافة والراحة اليومية</span></div><ul class="guide-list">';
+          h += '<li class="guide-item"><b>أول 3-5 أيام:</b> طبيعي تحس بشد أو وجع خفيف وقت الأكل؛ خلي أكلك طري (شوربة، زبادي، مكرونة، بطاطس مهروسة) واستخدم مسكنك المعتاد عند اللزوم.</li>';
+          h += '<li class="guide-item"><b>غسيل الأسنان:</b> بعد كل وجبة بفرشاة التقويم، مع الفرشاة الصغيرة بين البراكت (Interdental Brush) أو الخيط المائي لحماية اللثة ومنع التصبغات.</li>';
+          h += '<li class="guide-item"><b>الشمع الطبي (Wax):</b> لو أي طرف بيحتك بالخد أو الشفايف، نشّف المكان وحط قطعة شمع صغيرة عليه لحد ما الفم يتعود.</li>';
+          h += '</ul></div>';
+          h += '<div class="guide-card amber-card"><div class="guide-card-title"><span class="g-dot"></span><span>إمتى تتواصل معانا فوراً؟</span></div><ul class="guide-list">';
+          h += '<li class="guide-item">لو <b>براكت اتفك</b> أو <b>سلك بيشوك</b> أو لاحظت أي جزء بيتحرك، ابعتلنا على واتساب فوراً عشان نرتبلك ميعاد سريع وما نأخرش خطة العلاج.</li>';
+          h += '</ul></div>';
+        }
       } else {
-        // ============================================================
-        // GUIDE 2: دليل المثبّت (Retainer) — EXACT ORIGINAL TEXT
-        // ============================================================
-        h += '<div class="guide-head-card">';
-        h += '<div class="guide-head-title">دليل المثبّت (Retainer)</div>';
-        h += '<div class="guide-head-sub">مبروك الابتسامة الجديدة! التزامك بروتين التثبيت هو الضمان الحقيقي إن أسنانك تفضل ثابتة في مكانها مدى الحياة.</div>';
-        h += '</div>';
-
-        // Card 1: روتين لبس المثبّت (3 خطوات مرقّمة)
-        h += '<div class="guide-card">';
-        h += '<div class="guide-card-title"><span class="g-dot"></span><span>روتين لبس المثبّت</span></div>';
-
-        h += '<div class="retainer-step-box">';
-        h += '<span class="retainer-step-num">1</span>';
-        h += '<div><div class="retainer-step-title">أول سنة</div>';
-        h += '<div class="retainer-step-desc">يُلبس <span class="guide-hl">كل يوم لمدة 12 ساعة</span> في اليوم (من ضمنها ساعات النوم).</div></div>';
-        h += '</div>';
-
-        h += '<div class="retainer-step-box">';
-        h += '<span class="retainer-step-num">2</span>';
-        h += '<div><div class="retainer-step-title">التدرّج بعد السنة الأولى</div>';
-        h += '<div class="retainer-step-desc">يُلبس <span class="guide-hl">ليلة آه وليلة لأ</span> (يوم بعد يوم).</div></div>';
-        h += '</div>';
-
-        h += '<div class="retainer-step-box">';
-        h += '<span class="retainer-step-num">3</span>';
-        h += '<div><div class="retainer-step-title">التثبيت المستمر</div>';
-        h += '<div class="retainer-step-desc">نتدرّج لحد ما نوصل لـ <span class="guide-hl">ليلة واحدة في الأسبوع</span> بشكل منتظم للحفاظ على النتيجة.</div></div>';
-        h += '</div>';
-        h += '</div>';
-
-        // Card 2: طريقة العناية والحفظ
-        h += '<div class="guide-card">';
-        h += '<div class="guide-card-title"><span class="g-dot"></span><span>طريقة العناية والحفظ</span></div>';
-        h += '<ul class="guide-list">';
-        h += '<li class="guide-item"><b>وقت الأكل والشرب:</b> اقلع المثبّت قبل الأكل أو شرب أي مشروبات سخنة أو ملوّنة (المياه العادية فقط مسموحة وإنت لابسه).</li>';
-        h += '<li class="guide-item"><b>التنظيف اليومي:</b> اغسله يومياً بمياه باردة أو فاترة وفرشاة أسنان ناعمة — <b>ممنوع المياه السخنة نهائياً</b> عشان شكله ما يتغيرش.</li>';
-        h += '<li class="guide-item"><b>العلبة دايماً:</b> أول ما تقلعه حطه في علبته الخاصة فوراً، وبلاش تلفّه في منديل أبداً.</li>';
-        h += '</ul></div>';
-
-        // Card 3: إمتى تتواصل معانا فوراً؟
-        h += '<div class="guide-card amber-card">';
-        h += '<div class="guide-card-title"><span class="g-dot"></span><span>إمتى تتواصل معانا فوراً؟</span></div>';
-        h += '<ul class="guide-list">';
-        h += '<li class="guide-item">لو <b>المثبّت ضاع أو اتشرخ أو حسّيت إنه بقى ضيّق</b> على أسنانك، ابعتلنا على واتساب فوراً عشان نتصرف قبل ما الأسنان تتحرك.</li>';
-        h += '</ul></div>';
+        if (en) {
+          h += '<div class="guide-head-card"><div class="guide-head-title">Retainer Care Guide</div><div class="guide-head-sub">Congratulations on your new smile! Wearing your retainer as instructed guarantees your teeth stay perfectly aligned for life.</div></div>';
+          h += '<div class="guide-card"><div class="guide-card-title"><span class="g-dot"></span><span>Retainer Wear Schedule</span></div>';
+          h += '<div class="retainer-step-box"><span class="retainer-step-num">1</span><div><div class="retainer-step-title">First Year</div><div class="retainer-step-desc">Wear <span class="guide-hl">12 hours every day</span> (including sleeping hours).</div></div></div>';
+          h += '<div class="retainer-step-box"><span class="retainer-step-num">2</span><div><div class="retainer-step-title">After Year One</div><div class="retainer-step-desc">Step down to <span class="guide-hl">every other night</span>.</div></div></div>';
+          h += '<div class="retainer-step-box"><span class="retainer-step-num">3</span><div><div class="retainer-step-title">Long-Term Retention</div><div class="retainer-step-desc">Gradually maintain <span class="guide-hl">one night per week</span> regularly to keep your smile stable.</div></div></div>';
+          h += '</div>';
+          h += '<div class="guide-card"><div class="guide-card-title"><span class="g-dot"></span><span>Cleaning & Storage</span></div><ul class="guide-list">';
+          h += '<li class="guide-item"><b>Eating & Drinking:</b> Remove your retainer before eating or drinking hot/colored beverages (plain water only while wearing it).</li>';
+          h += '<li class="guide-item"><b>Daily Cleaning:</b> Clean daily with cool or lukewarm water and a soft toothbrush — <b>never use hot water</b> as it will warp the retainer.</li>';
+          h += '<li class="guide-item"><b>Always Use the Case:</b> Put it straight into its protective case whenever removed — never wrap it in a tissue.</li>';
+          h += '</ul></div>';
+          h += '<div class="guide-card amber-card"><div class="guide-card-title"><span class="g-dot"></span><span>When to Contact Us Immediately?</span></div><ul class="guide-list">';
+          h += '<li class="guide-item">If your <b>retainer is lost, cracked, or feels unusually tight</b>, contact us on WhatsApp immediately before any tooth movement happens.</li>';
+          h += '</ul></div>';
+        } else {
+          h += '<div class="guide-head-card"><div class="guide-head-title">دليل المثبّت (Retainer)</div><div class="guide-head-sub">مبروك الابتسامة الجديدة! التزامك بروتين التثبيت هو الضمان الحقيقي إن أسنانك تفضل ثابتة في مكانها مدى الحياة.</div></div>';
+          h += '<div class="guide-card"><div class="guide-card-title"><span class="g-dot"></span><span>روتين لبس المثبّت</span></div>';
+          h += '<div class="retainer-step-box"><span class="retainer-step-num">1</span><div><div class="retainer-step-title">أول سنة</div><div class="retainer-step-desc">يُلبس <span class="guide-hl">كل يوم لمدة 12 ساعة</span> في اليوم (من ضمنها ساعات النوم).</div></div></div>';
+          h += '<div class="retainer-step-box"><span class="retainer-step-num">2</span><div><div class="retainer-step-title">التدرّج بعد السنة الأولى</div><div class="retainer-step-desc">يُلبس <span class="guide-hl">ليلة آه وليلة لأ</span> (يوم بعد يوم).</div></div></div>';
+          h += '<div class="retainer-step-box"><span class="retainer-step-num">3</span><div><div class="retainer-step-title">التثبيت المستمر</div><div class="retainer-step-desc">نتدرّج لحد ما نوصل لـ <span class="guide-hl">ليلة واحدة في الأسبوع</span> بشكل منتظم للحفاظ على النتيجة.</div></div></div>';
+          h += '</div>';
+          h += '<div class="guide-card"><div class="guide-card-title"><span class="g-dot"></span><span>طريقة العناية والحفظ</span></div><ul class="guide-list">';
+          h += '<li class="guide-item"><b>وقت الأكل والشرب:</b> اقلع المثبّت قبل الأكل أو شرب أي مشروبات سخنة أو ملوّنة (المياه العادية فقط مسموحة وإنت لابسه).</li>';
+          h += '<li class="guide-item"><b>التنظيف اليومي:</b> اغسله يومياً بمياه باردة أو فاترة وفرشاة أسنان ناعمة — <b>ممنوع المياه السخنة نهائياً</b> عشان شكله ما يتغيرش.</li>';
+          h += '<li class="guide-item"><b>العلبة دايماً:</b> أول ما تقلعه حطه في علبته الخاصة فوراً، وبلاش تلفّه في منديل أبداً.</li>';
+          h += '</ul></div>';
+          h += '<div class="guide-card amber-card"><div class="guide-card-title"><span class="g-dot"></span><span>إمتى تتواصل معانا فوراً؟</span></div><ul class="guide-list">';
+          h += '<li class="guide-item">لو <b>المثبّت ضاع أو اتشرخ أو حسّيت إنه بقى ضيّق</b> على أسنانك، ابعتلنا على واتساب فوراً عشان نتصرف قبل ما الأسنان تتحرك.</li>';
+          h += '</ul></div>';
+        }
       }
 
-      // Direct WhatsApp contact box (matching original bottom section)
       if (waHref) {
         h += '<div class="guide-contact-box">';
-        h += '<div class="guide-contact-lbl">لأي استفسار أو طوارئ تواصل معنا مباشرة:</div>';
-        h += '<a class="cta-wa" href="' + escHtml_(waHref) + '" target="_blank" rel="noopener noreferrer">📲 تواصل معنا على واتساب</a>';
+        h += '<div class="guide-contact-lbl">' + st_('لأي استفسار أو طوارئ تواصل معنا مباشرة:', 'For any questions or emergencies, message us directly:') + '</div>';
+        h += '<a class="cta-wa" href="' + escHtml_(waHref) + '" target="_blank" rel="noopener noreferrer">' + st_('📲 تواصل معنا على واتساب', '📲 Chat on WhatsApp') + '</a>';
         h += '</div>';
       }
 
-      // Action bar at bottom of guide
       h += '<div class="guide-back-bar">';
       if (!_isStandaloneGuideUrl) {
-        h += '<button class="cta-gold" onclick="closeBuiltInGuide()">← ' + (_activeSoloSlug ? 'العودة لصفحة العيادة' : 'العودة لقائمة العيادات والحجز') + '</button>';
+        h += '<button class="cta-gold" onclick="closeBuiltInGuide()">' + (_activeSoloSlug ? st_('← العودة لصفحة العيادة', '← Back to Clinic Page') : st_('← العودة لقائمة العيادات والحجز', '← Back to Clinics & Booking')) + '</button>';
       } else {
-        h += '<a class="cta-gold" href="https://drmahmoudazmy.github.io/site.html">🏥 حجز ميعاد في العيادات ←</a>';
+        h += '<a class="cta-gold" href="https://drmahmoudazmy.github.io/site.html">' + st_('🏥 حجز ميعاد في العيادات ←', '🏥 Book at Our Clinics →') + '</a>';
       }
       h += '</div>';
 
@@ -1459,8 +1692,10 @@
       const c = LIVE_CLINICS[slug] || FALLBACK_CLINICS[slug];
       if (!c) return;
       document.title = c.name + ' — Dr.Mahmoud Azmy Orthodontics';
+      const dispName = clinicDisplayName_(slug, c.name);
+      const dispArea = clinicDisplayArea_(slug, c.area);
       const pill = document.getElementById('topHeroPill');
-      if (pill) pill.textContent = 'حجز مواعيد التقويم • ' + c.name;
+      if (pill) pill.textContent = st_('حجز مواعيد التقويم • ', 'Ortho Booking • ') + dispName;
 
       const fullBox = document.getElementById('fullSiteContainer');
       const soloBox = document.getElementById('soloClinicContainer');
@@ -1474,56 +1709,61 @@
 
       let h = '<div class="solo-clinic-card">';
       h += '<div class="solo-head">';
-      h += '<div class="solo-title">🏥 ' + escHtml_(c.name) + '</div>';
-      h += '<div class="solo-area"><span>📍</span><span>' + escHtml_(c.area) + '</span></div>';
+      h += '<div class="solo-title">🏥 ' + escHtml_(dispName) + '</div>';
+      h += '<div class="solo-area"><span>📍</span><span>' + escHtml_(dispArea) + '</span></div>';
       h += '</div>';
 
       if (!_liveDataLoaded && !c.calFollowUrl) {
-        h += '<div style="text-align:center;font-size:11px;color:#f3dc98;margin-bottom:9px;font-weight:700;">⏳ جاري تحميل أحدث مواعيد Cal.com المباشرة...</div>';
+        h += '<div style="text-align:center;font-size:11px;color:#f3dc98;margin-bottom:9px;font-weight:700;">' + st_('⏳ جاري تحميل أحدث مواعيد Cal.com المباشرة...', '⏳ Loading live available slots...') + '</div>';
       }
+
+      h += '<a class="vip-return-banner" href="./?find=1&lang=' + _siteLang + '" style="margin-bottom:9px;">';
+      h += '<div style="min-width:0;flex:1;"><div class="vip-return-title">' + st_('🌟 مريض متابعة حالي؟ احجز من كارتك الشخصي', '🌟 Returning Patient? Book from Your VIP Card') + '</div><div class="vip-return-sub">' + st_('أسرع بضغطة واحدة برقم موبايلك (بدون إعادة كتابة بياناتك)', 'Faster 1-tap booking by phone (no re-entering details)') + '</div></div>';
+      h += '<span class="vip-return-cta">' + st_('افتح كارتك ←', 'Open Card →') + '</span>';
+      h += '</a>';
 
       if (followUrl) {
         h += '<button type="button" class="book-option-btn book-opt-primary" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'follow\')">';
-        h += '<div><div class="book-opt-title">🟢 متابعة التقويم الشهرية</div><div class="book-opt-sub">اختر الميعاد المناسب وأكّد حجزك فوراً</div></div>';
-        h += '<span class="book-opt-badge">احجز ←</span>';
+        h += '<div><div class="book-opt-title">' + st_('🟢 متابعة التقويم الشهرية', '🟢 Monthly Ortho Follow-up') + '</div><div class="book-opt-sub">' + st_('اختر الميعاد المناسب وأكّد حجزك فوراً', 'Pick your preferred time & confirm instantly') + '</div></div>';
+        h += '<span class="book-opt-badge">' + st_('احجز ←', 'Book →') + '</span>';
         h += '</button>';
       }
 
       if (hasDistinctNew || newUrl) {
         h += '<button type="button" class="book-option-btn book-opt-secondary" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'new\')">';
-        h += '<div><div class="book-opt-title">🔴 كشف جديد / تركيب أو فك تقويم</div><div class="book-opt-sub">حالات التركيب، الفك، أو استشارة تقويم لأول مرة</div></div>';
-        h += '<span class="book-opt-badge">احجز ←</span>';
+        h += '<div><div class="book-opt-title">' + st_('🔴 كشف جديد / تركيب أو فك تقويم', '🔴 New Consultation / Bonding or Debond') + '</div><div class="book-opt-sub">' + st_('حالات التركيب، الفك، أو استشارة تقويم لأول مرة', 'New patients, braces bonding, or debonding sessions') + '</div></div>';
+        h += '<span class="book-opt-badge">' + st_('احجز ←', 'Book →') + '</span>';
         h += '</button>';
       }
 
       if (c.mapsUrl || c.secretaryWa) {
         h += '<div class="btn-row-2" style="margin-top:4px;">';
         if (c.mapsUrl) {
-          h += '<a class="cta-outline" href="' + escHtml_(c.mapsUrl) + '" target="_blank" rel="noopener noreferrer">📍 لوكيشن العيادة</a>';
+          h += '<a class="cta-outline" href="' + escHtml_(c.mapsUrl) + '" target="_blank" rel="noopener noreferrer">' + st_('📍 لوكيشن العيادة', '📍 Clinic Location') + '</a>';
         }
         if (c.secretaryWa) {
-          const waMsg = encodeURIComponent('أهلاً 👋 حابب أستفسر عن مواعيد تقويم د. محمود عزمي في عيادة ' + c.name);
-          h += '<a class="cta-wa" href="https://wa.me/' + escHtml_(c.secretaryWa) + '?text=' + waMsg + '" target="_blank" rel="noopener noreferrer">📲 واتساب العيادة</a>';
+          const waMsg = encodeURIComponent(st_('أهلاً 👋 حابب أستفسر عن مواعيد تقويم د. محمود عزمي في عيادة ', 'Hello 👋 I would like to ask about Dr. Mahmoud Azmy orthodontic appointments at ') + dispName);
+          h += '<a class="cta-wa" href="https://wa.me/' + escHtml_(c.secretaryWa) + '?text=' + waMsg + '" target="_blank" rel="noopener noreferrer">' + st_('📲 واتساب العيادة', '📲 Clinic WhatsApp') + '</a>';
         }
         h += '</div>';
       }
 
       if (c.reviewUrl && c.reviewUrl !== c.mapsUrl) {
-        h += '<a class="cta-outline" style="margin-top:8px;border-color:rgba(212,175,55,0.45);color:#f3dc98;" href="' + escHtml_(c.reviewUrl) + '" target="_blank" rel="noopener noreferrer">⭐ قيّم تجربتك في العيادة على Google Maps</a>';
+        h += '<a class="cta-outline" style="margin-top:8px;border-color:rgba(212,175,55,0.45);color:#f3dc98;" href="' + escHtml_(c.reviewUrl) + '" target="_blank" rel="noopener noreferrer">' + st_('⭐ قيّم تجربتك في العيادة على Google Maps', '⭐ Rate Your Visit on Google Maps') + '</a>';
       }
 
       h += '</div>';
 
       h += '<div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">';
-      h += '<div class="stat-card"><div class="stat-num">28</div><div class="stat-lbl">يوم دورة المتابعة</div></div>';
-      h += '<div class="stat-card"><div class="stat-num">RCSED</div><div class="stat-lbl">إدنبرة — بريطانيا</div></div>';
-      h += '<div class="stat-card"><div class="stat-num">VIP</div><div class="stat-lbl">كارت متابعة رقمي</div></div>';
+      h += '<div class="stat-card"><div class="stat-num">28</div><div class="stat-lbl">' + st_('يوم دورة المتابعة', 'Day Cycle') + '</div></div>';
+      h += '<div class="stat-card"><div class="stat-num">RCSED</div><div class="stat-lbl">' + st_('إدنبرة — بريطانيا', 'Edinburgh — UK') + '</div></div>';
+      h += '<div class="stat-card"><div class="stat-num">VIP</div><div class="stat-lbl">' + st_('كارت متابعة رقمي', 'Digital VIP Pass') + '</div></div>';
       h += '</div>';
 
       h += '<div class="lux-card" style="padding:12px 13px;">';
-      h += '<div class="lux-card-title" style="font-size:13px;"><span>✨ مهتم بالتقويم الشفاف (Clear Aligners)؟</span></div>';
-      h += '<div class="lux-card-sub" style="margin-bottom:8px;font-size:11px;">ارفع ملف الأشعة واحصل على تقييم رقمي مجاني من د. محمود عزمي خلال 48–72 ساعة.</div>';
-      h += '<a class="cta-outline" style="border-color:rgba(212,175,55,0.5);color:#f3dc98;" href="https://drmahmoudazmy.github.io/aligners.html" target="_blank" rel="noopener noreferrer">✨ ابدأ تقييم Aligners المجاني ←</a>';
+      h += '<div class="lux-card-title" style="font-size:13px;"><span>' + st_('✨ مهتم بالتقويم الشفاف (Clear Aligners)؟', '✨ Interested in Clear Aligners?') + '</span></div>';
+      h += '<div class="lux-card-sub" style="margin-bottom:8px;font-size:11px;">' + st_('ارفع ملف الأشعة واحصل على تقييم رقمي مجاني من د. محمود عزمي خلال 48–72 ساعة.', 'Upload your Ortho X-rays and receive a free digital assessment from Dr. Mahmoud Azmy within 48–72 hours.') + '</div>';
+      h += '<a class="cta-outline" style="border-color:rgba(212,175,55,0.5);color:#f3dc98;" href="https://drmahmoudazmy.github.io/aligners.html" target="_blank" rel="noopener noreferrer">' + st_('✨ ابدأ تقييم Aligners المجاني ←', '✨ Start Free Aligners Assessment →') + '</a>';
       h += '</div>';
 
       soloBox.innerHTML = h;
@@ -1622,38 +1862,45 @@
 
     // 4) Clinic Booking Bottom Sheet
     function openClinicSheet(slug) {
+      window._lastOpenClinicSlug = slug;
       const c = LIVE_CLINICS[slug] || FALLBACK_CLINICS[slug];
       if (!c) return;
+      const dispName = clinicDisplayName_(slug, c.name);
+      const dispArea = clinicDisplayArea_(slug, c.area);
       const followLink = c.calFollowUrl || c.bookingUrl;
       const newLink = c.calNewUrl || c.bookingUrl;
-      const soloUrl = 'https://drmahmoudazmy.github.io/site.html?c=' + encodeURIComponent(slug);
+      const soloUrl = 'https://drmahmoudazmy.github.io/site.html?c=' + encodeURIComponent(slug) + '&lang=' + _siteLang;
 
       let h = '<div class="modal-head">';
-      h += '<div><div style="font-size:15px;font-weight:900;color:#f3dc98;">🏥 ' + escHtml_(c.name) + '</div>';
-      h += '<div style="font-size:11px;color:#a89f8d;font-weight:700;">📍 ' + escHtml_(c.area) + '</div></div>';
+      h += '<div><div style="font-size:15px;font-weight:900;color:#f3dc98;">🏥 ' + escHtml_(dispName) + '</div>';
+      h += '<div style="font-size:11px;color:#a89f8d;font-weight:700;">📍 ' + escHtml_(dispArea) + '</div></div>';
       h += '<button class="modal-close" onclick="closeClinicSheet()">✕</button></div>';
 
       h += '<div class="modal-stack">';
+      h += '<a class="vip-return-banner" href="./?find=1&lang=' + _siteLang + '" style="margin-bottom:2px;">';
+      h += '<div style="min-width:0;flex:1;"><div class="vip-return-title">' + st_('🌟 مريض متابعة حالي؟', '🌟 Returning Patient?') + '</div><div class="vip-return-sub">' + st_('افتح كارتك برقم الموبايل للحجز والتعديل بضغطة', 'Open your VIP Card by phone to book in 1 tap') + '</div></div>';
+      h += '<span class="vip-return-cta">' + st_('كارتك ←', 'VIP Card →') + '</span>';
+      h += '</a>';
       if (followLink) {
-        h += '<button type="button" class="cta-gold" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'follow\')">🟢 حجز متابعة تقويم ←</button>';
+        h += '<button type="button" class="cta-gold" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'follow\')">' + st_('🟢 حجز متابعة تقويم ←', '🟢 Book Ortho Follow-up →') + '</button>';
       }
       if (newLink && newLink !== followLink) {
-        h += '<button type="button" class="cta-outline" style="border-color:rgba(212,175,55,0.55);color:#f3dc98;" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'new\')">🔴 كشف جديد / تركيب أو فك ←</button>';
+        h += '<button type="button" class="cta-outline" style="border-color:rgba(212,175,55,0.55);color:#f3dc98;" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'new\')">' + st_('🔴 كشف جديد / تركيب أو فك ←', '🔴 New Consultation / Bonding or Debond →') + '</button>';
       } else if (c.calNewUrl || c.calFollowUrl) {
-        h += '<button type="button" class="cta-outline" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'follow\')">📅 عرض المواعيد المتاحة ←</button>';
+        h += '<button type="button" class="cta-outline" onclick="openCalEmbed(\'' + escHtml_(slug) + '\', \'follow\')">' + st_('📅 عرض المواعيد المتاحة ←', '📅 View Available Times →') + '</button>';
       }
       if (c.mapsUrl || c.secretaryWa) {
         h += '<div class="btn-row-2">';
         if (c.mapsUrl) {
-          h += '<a class="cta-outline" href="' + escHtml_(c.mapsUrl) + '" target="_blank" rel="noopener noreferrer">📍 لوكيشن الخريطة</a>';
+          h += '<a class="cta-outline" href="' + escHtml_(c.mapsUrl) + '" target="_blank" rel="noopener noreferrer">' + st_('📍 لوكيشن الخريطة', '📍 Google Maps') + '</a>';
         }
         if (c.secretaryWa) {
-          const waMsg = encodeURIComponent('أهلاً 👋 حابب أستفسر عن مواعيد تقويم د. محمود عزمي في عيادة ' + c.name);
-          h += '<a class="cta-wa" href="https://wa.me/' + escHtml_(c.secretaryWa) + '?text=' + waMsg + '" target="_blank" rel="noopener noreferrer">📲 واتساب العيادة</a>';
+          const waMsg = encodeURIComponent(st_('أهلاً 👋 حابب أستفسر عن مواعيد تقويم د. محمود عزمي في عيادة ', 'Hello 👋 I would like to ask about orthodontic appointments at ') + dispName);
+          h += '<a class="cta-wa" href="https://wa.me/' + escHtml_(c.secretaryWa) + '?text=' + waMsg + '" target="_blank" rel="noopener noreferrer">' + st_('📲 واتساب العيادة', '📲 Clinic WhatsApp') + '</a>';
         }
         h += '</div>';
       }
-      h += '<a style="text-align:center;font-size:11px;color:#a89f8d;text-decoration:underline;margin-top:2px;" href="' + escHtml_(soloUrl) + '">🔗 فتح الصفحة المستقلة لهذه العيادة</a>';
+      h += '<a style="text-align:center;font-size:11px;color:#a89f8d;text-decoration:underline;margin-top:2px;" href="' + escHtml_(soloUrl) + '">' + st_('🔗 فتح الصفحة المستقلة لهذه العيادة', '🔗 Open Direct Page for This Clinic') + '</a>';
       h += '</div>';
 
       document.getElementById('clinicModalBody').innerHTML = h;
@@ -1727,12 +1974,12 @@
       const wlPane = document.getElementById('calWaitlistPane');
       const wlBtn = document.getElementById('calWlToggleBtn');
 
-      if (titleEl) titleEl.textContent = c.name;
-      if (subEl) subEl.textContent = (isNew ? '🔴 كشف جديد / تركيب أو فك' : '🟢 متابعة التقويم الشهرية') + (c.area ? (' • ' + c.area) : '');
+      if (titleEl) titleEl.textContent = clinicDisplayName_(slug, c.name);
+      if (subEl) subEl.textContent = (isNew ? st_('🔴 كشف جديد / تركيب أو فك', '🔴 New Consultation / Bonding or Debond') : st_('🟢 متابعة التقويم الشهرية', '🟢 Monthly Ortho Follow-up')) + (c.area ? (' • ' + clinicDisplayArea_(slug, c.area)) : '');
       if (wlPane) wlPane.classList.add('hidden');
-      if (wlBtn) wlBtn.textContent = '⏳ لم تجد ميعاداً مناسباً؟ سجّل في قائمة الانتظار';
+      if (wlBtn) wlBtn.textContent = st_('⏳ لم تجد ميعاداً مناسباً؟ سجّل في قائمة الانتظار', '⏳ No suitable slot? Join the Waitlist');
       if (loader) loader.classList.remove('hidden');
-      if (loaderTxt) loaderTxt.textContent = 'جاري تحميل المواعيد المتاحة...';
+      if (loaderTxt) loaderTxt.textContent = st_('جاري تحميل المواعيد المتاحة...', 'Loading available slots...');
       if (host) host.innerHTML = '';
       if (extEl) extEl.classList.add('hidden');
       if (modal) modal.classList.add('open');
@@ -1819,19 +2066,19 @@
       _calEmbedCtx.showingWaitlist = !_calEmbedCtx.showingWaitlist;
       if (!_calEmbedCtx.showingWaitlist) {
         wlPane.classList.add('hidden');
-        if (wlBtn) wlBtn.textContent = '⏳ لم تجد ميعاداً مناسباً؟ سجّل في قائمة الانتظار';
+        if (wlBtn) wlBtn.textContent = st_('⏳ لم تجد ميعاداً مناسباً؟ سجّل في قائمة الانتظار', '⏳ No suitable slot? Join the Waitlist');
         return;
       }
 
-      if (wlBtn) wlBtn.textContent = '← العودة لجدول المواعيد';
+      if (wlBtn) wlBtn.textContent = st_('← العودة لجدول المواعيد', '← Back to Available Times');
       let h = '';
-      h += '<div style="font-size:14.5px;font-weight:900;color:#f3dc98;margin-bottom:4px;">⏳ قائمة الانتظار السريعة</div>';
-      h += '<div style="font-size:11.5px;color:#a89f8d;font-weight:700;margin-bottom:14px;">' + escHtml_(_calEmbedCtx.clinicName) + ' • ' + escHtml_(_calEmbedCtx.visitType) + '</div>';
-      h += '<div class="wl-field"><label>الاسم بالكامل *</label><input id="swlName" class="wl-input" placeholder="اكتب اسمك" autocomplete="name" /></div>';
-      h += '<div class="wl-field"><label>رقم الموبايل (واتساب) *</label><input id="swlPhone" class="wl-input" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" /></div>';
-      h += '<div class="wl-field"><label>ملاحظة / الأيام المناسبة (اختياري)</label><input id="swlNote" class="wl-input" placeholder="مثال: متاح بعد 5 م / طوارئ براكت" /></div>';
+      h += '<div style="font-size:14.5px;font-weight:900;color:#f3dc98;margin-bottom:4px;">' + st_('⏳ قائمة الانتظار السريعة', '⏳ Priority Waitlist') + '</div>';
+      h += '<div style="font-size:11.5px;color:#a89f8d;font-weight:700;margin-bottom:14px;">' + escHtml_(clinicDisplayName_(_calEmbedCtx.slug, _calEmbedCtx.clinicName)) + ' • ' + escHtml_(_calEmbedCtx.kind === 'new' ? st_('🔴 نص ساعة (30 د)', '🔴 30 min Consultation/Bonding') : st_('🟢 متابعة (15 د)', '🟢 15 min Follow-up')) + '</div>';
+      h += '<div class="wl-field"><label>' + st_('الاسم بالكامل *', 'Full Name *') + '</label><input id="swlName" class="wl-input" placeholder="' + st_('اكتب اسمك', 'Enter your name') + '" autocomplete="name" /></div>';
+      h += '<div class="wl-field"><label>' + st_('رقم الموبايل (واتساب) *', 'Mobile Number (WhatsApp) *') + '</label><input id="swlPhone" class="wl-input" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" /></div>';
+      h += '<div class="wl-field"><label>' + st_('ملاحظة / الأيام المناسبة (اختياري)', 'Note / Preferred times (Optional)') + '</label><input id="swlNote" class="wl-input" placeholder="' + st_('مثال: متاح بعد 5 م / طوارئ براكت', 'e.g., Available after 5 PM / Loose bracket') + '" /></div>';
       h += '<input id="swlTrap" type="text" style="position:absolute;left:-9999px;opacity:0;" tabindex="-1" autocomplete="off" />';
-      h += '<button type="button" class="cta-gold" id="swlSubmitBtn" onclick="submitSiteWaitlistNow()">✅ تسجيل في قائمة الانتظار</button>';
+      h += '<button type="button" class="cta-gold" id="swlSubmitBtn" onclick="submitSiteWaitlistNow()">' + st_('✅ تسجيل في قائمة الانتظار', '✅ Join Waitlist') + '</button>';
       h += '<div id="swlStatus"></div>';
       wlPane.innerHTML = h;
       wlPane.classList.remove('hidden');
@@ -1847,16 +2094,16 @@
       const btn = document.getElementById('swlSubmitBtn');
 
       if (name.length < 2) {
-        stEl.innerHTML = '<div class="wl-msg err">يرجى كتابة الاسم بالكامل</div>';
+        stEl.innerHTML = '<div class="wl-msg err">' + st_('يرجى كتابة الاسم بالكامل', 'Please enter your full name') + '</div>';
         return;
       }
       const digits = phone.replace(/[^0-9]/g, '');
       if (digits.length < 10) {
-        stEl.innerHTML = '<div class="wl-msg err">يرجى كتابة رقم موبايل صحيح (11 رقم)</div>';
+        stEl.innerHTML = '<div class="wl-msg err">' + st_('يرجى كتابة رقم موبايل صحيح (11 رقم)', 'Please enter a valid 11-digit mobile number') + '</div>';
         return;
       }
 
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التسجيل...'; }
+      if (btn) { btn.disabled = true; btn.textContent = st_('⏳ جاري التسجيل...', '⏳ Submitting...'); }
       stEl.innerHTML = '';
 
       fetch(SITE_API_URL, {
@@ -1879,7 +2126,7 @@
       .then(function(res) {
         if (res && res.ok) {
           if (btn) btn.classList.add('hidden');
-          stEl.innerHTML = '<div class="wl-msg ok">✅ تم تسجيلك في قائمة الانتظار بنجاح — هنتواصل معاك على واتساب أول ما يفضى ميعاد قريب!</div>';
+          stEl.innerHTML = '<div class="wl-msg ok">' + st_('✅ تم تسجيلك في قائمة الانتظار بنجاح — هنتواصل معاك على واتساب أول ما يفضى ميعاد قريب!', '✅ You are on the waitlist! We will message you on WhatsApp as soon as a slot opens.') + '</div>';
         } else {
           if (btn) { btn.disabled = false; btn.textContent = '✅ تسجيل في قائمة الانتظار'; }
           stEl.innerHTML = '<div class="wl-msg err">⚠️ ' + escHtml_((res && res.error) ? res.error : 'تعذر التسجيل حالياً') + '</div>';
@@ -1914,6 +2161,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', function() {
+      applySiteLang_();
       _activeSoloSlug = detectSoloSlug_();
       _activeGuideKey = detectGuideKey_();
       if (_activeGuideKey) {

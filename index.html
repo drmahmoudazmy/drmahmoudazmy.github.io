@@ -15,27 +15,31 @@
       try {
         var params = new URLSearchParams(window.location.search);
         var pToken = (params.get('p') || '').trim();
+        var deskToken = (params.get('desk') || '').trim();
         var link = document.createElement('link');
         link.rel = 'manifest';
-        if (pToken) {
-          document.title = 'Dr.Mahmoud Azmy — VIP Pass';
+        if (pToken || deskToken) {
+          var isDesk = Boolean(deskToken && !pToken);
+          var appTitle = isDesk ? 'Dr.Mahmoud Azmy — لوحة العيادة' : 'Dr.Mahmoud Azmy — VIP Pass';
+          var shortName = isDesk ? 'لوحة العيادة' : 'VIP Pass';
+          document.title = appTitle;
           var iosTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-          if (iosTitle) iosTitle.setAttribute('content', 'VIP Pass');
+          if (iosTitle) iosTitle.setAttribute('content', shortName);
           var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
           if (isIOS) {
-            // على الآيفون: عدم تحميل manifest.json العام يجعل Safari يحفظ رابط المريض الكامل (?p=...) على الشاشة الرئيسية
+            // على الآيفون: عدم تحميل manifest.json العام يجعل Safari يحفظ الرابط الكامل (?p= أو ?desk=) على الشاشة الرئيسية
             return;
           }
           var baseUrl = window.location.origin + window.location.pathname;
-          var patientStartUrl = baseUrl + '?p=' + encodeURIComponent(pToken);
+          var customStartUrl = baseUrl + (isDesk ? ('?desk=' + encodeURIComponent(deskToken)) : ('?p=' + encodeURIComponent(pToken)));
           var scopeUrl = new URL('./', window.location.href).href;
           var icon192 = new URL('icon-192.png', window.location.href).href;
           var icon512 = new URL('icon-512.png', window.location.href).href;
           var dynManifest = {
-            id: patientStartUrl,
-            name: 'Dr.Mahmoud Azmy — VIP Pass',
-            short_name: 'VIP Pass',
-            start_url: patientStartUrl,
+            id: customStartUrl,
+            name: appTitle,
+            short_name: shortName,
+            start_url: customStartUrl,
             scope: scopeUrl,
             display: 'standalone',
             background_color: '#0d0d0d',
@@ -2061,11 +2065,61 @@
       letter-spacing: 0.2px;
     }
 
+    /* V10.6: Prominent AR / EN Language Toggle Pill (VIP Pass & Patient Modals) */
+    .vip-lang-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+      direction: ltr;
+    }
+    .vip-lang-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1.5px solid rgba(212, 175, 55, 0.65);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+      direction: ltr;
+    }
+    .vip-lang-btn {
+      border: none;
+      background: transparent;
+      color: #f3dc98;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .vip-lang-btn.active {
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      box-shadow: 0 2px 8px rgba(212, 175, 55, 0.38);
+    }
+    .vip-lang-pill-light {
+      background: var(--soft);
+      border-color: var(--primary);
+      box-shadow: none;
+    }
+    .vip-lang-pill-light .vip-lang-btn { color: var(--primary); }
+    .vip-lang-pill-light .vip-lang-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
   </style>
 </head>
 <body>
 
   <div id="patientPortalShell" class="hidden"></div>
+  <div id="clinicDeskShell" class="hidden"></div>
 
   <div id="loginScreen">
     <div class="login-box">
@@ -2074,6 +2128,9 @@
       <input id="pinField" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••••" autocomplete="off" />
       <div id="loginErr" style="color:#f87171;font-size:12px;font-weight:700;min-height:18px;margin-bottom:8px;"></div>
       <button class="btn btn-primary btn-full" style="background:linear-gradient(135deg,#2c6cb0,#5ea3d9);" onclick="doLogin()">دخول</button>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
+        <button class="btn btn-outline btn-full btn-sm" style="background:rgba(255,255,255,0.06);color:#e2e8f0;border-color:rgba(255,255,255,0.18);" onclick="openPatientPhoneLookupModal()">🦷 مريض متابعة؟ افتح كارتك برقم الموبايل</button>
+      </div>
     </div>
   </div>
 
@@ -2265,8 +2322,25 @@
         STATE.harmonyRatio = Math.round(savedRatio);
       }
       const urlParams = new URLSearchParams(window.location.search);
+      const qLang = (urlParams.get('lang') || '').trim().toLowerCase();
+      if (qLang === 'en' || qLang === 'ar') {
+        try { localStorage.setItem('ortho_site_lang', qLang); } catch (e) {}
+      }
       if (urlParams.get('staff') === '1') {
-        try { localStorage.removeItem('vip_saved_portal_token'); } catch (e) {}
+        try {
+          localStorage.removeItem('vip_saved_portal_token');
+          localStorage.removeItem('desk_saved_token');
+        } catch (e) {}
+      }
+      const deskToken = urlParams.get('desk');
+      if (deskToken) {
+        try {
+          if (!localStorage.getItem('ortho_app_auth') && !localStorage.getItem('ortho_staff_device')) {
+            localStorage.setItem('desk_saved_token', deskToken);
+          }
+        } catch (e) {}
+        openClinicDeskView_(deskToken);
+        return;
       }
       const portalToken = urlParams.get('p');
       if (portalToken) {
@@ -2287,6 +2361,10 @@
         openVipPublicDemoMode_();
         return;
       }
+      if (urlParams.get('find') === '1') {
+        openPatientPhoneLookupModal();
+        return;
+      }
       const saved = localStorage.getItem('ortho_app_auth');
       if (saved) {
         try {
@@ -2295,6 +2373,7 @@
             try {
               localStorage.setItem('ortho_staff_device', '1');
               localStorage.removeItem('vip_saved_portal_token');
+              localStorage.removeItem('desk_saved_token');
             } catch (e) {}
             STATE.pin = parsed.pin;
             enterApp(parsed.role, parsed.name);
@@ -2303,12 +2382,17 @@
         } catch (e) {}
       }
       try {
-        const savedVipToken = !localStorage.getItem('ortho_staff_device')
-          ? (localStorage.getItem('vip_saved_portal_token') || '').trim()
-          : '';
-        if (savedVipToken) {
-          openVipPatientPortal_(savedVipToken);
-          return;
+        if (!localStorage.getItem('ortho_staff_device')) {
+          const savedDeskToken = (localStorage.getItem('desk_saved_token') || '').trim();
+          if (savedDeskToken) {
+            openClinicDeskView_(savedDeskToken);
+            return;
+          }
+          const savedVipToken = (localStorage.getItem('vip_saved_portal_token') || '').trim();
+          if (savedVipToken) {
+            openVipPatientPortal_(savedVipToken);
+            return;
+          }
         }
       } catch (e) {}
       document.getElementById('pinField').addEventListener('keydown', function(e) {
@@ -2319,7 +2403,8 @@
     function toggleTheme() {
       const isDark = document.body.classList.toggle('dark');
       localStorage.setItem('ortho_app_theme', isDark ? 'dark' : 'light');
-      document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+      const tb = document.getElementById('themeBtn');
+      if (tb) tb.textContent = isDark ? '☀️' : '🌙';
     }
 
     function doLogin() {
@@ -2330,7 +2415,7 @@
           if (res.ok) {
             STATE.pin = String(pin || '').trim();
             localStorage.setItem('ortho_app_auth', JSON.stringify({ role: res.role, name: res.name, pin: STATE.pin }));
-            try { localStorage.setItem('ortho_staff_device', '1'); localStorage.removeItem('vip_saved_portal_token'); } catch (e) {}
+            try { localStorage.setItem('ortho_staff_device', '1'); localStorage.removeItem('vip_saved_portal_token'); localStorage.removeItem('desk_saved_token'); } catch (e) {}
             enterApp(res.role, res.name);
           } else {
             document.getElementById('loginErr').textContent = res.message || 'خطأ في الدخول';
@@ -2366,6 +2451,8 @@
     }
 
     function enterApp(role, name) {
+      document.documentElement.lang = 'ar';
+      document.documentElement.dir = 'rtl';
       STATE.role = role;
       STATE.userName = name;
       document.getElementById('loginScreen').classList.add('hidden');
@@ -2580,7 +2667,8 @@
       }).length : 0;
       const labDueCnt = (isDoc && d.retainerLab && d.retainerLab.openOrders) ? d.retainerLab.openOrders.filter(function(o) { return o.isDueOrOverdue; }).length : 0;
       const pendPayDueCnt = (d.pendingPromises || []).filter(function(pr) { return pr.isOverdue; }).length;
-      const totalTasks = bRemaining + d.secretaryTasks.length + d.reviews.length + emCount + inqCount + newRefCount + alUrgent + alCheckCnt + fbCnt + ckCnt + pvCnt + labDueCnt + pendPayDueCnt;
+      const proofsCnt = isDoc ? (d.portalPaymentProofs || []).length : 0;
+      const totalTasks = bRemaining + d.secretaryTasks.length + d.reviews.length + emCount + inqCount + newRefCount + alUrgent + alCheckCnt + fbCnt + ckCnt + pvCnt + labDueCnt + pendPayDueCnt + proofsCnt;
 
       const bt = document.getElementById('badgeTasks');
       bt.textContent = totalTasks;
@@ -2598,6 +2686,7 @@
       let html = '<div class="modal-head"><div style="font-size:16px;font-weight:800;">⚡ إجراءات سريعة</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
       html += '<div style="display:flex;flex-direction:column;gap:9px;">';
       html += '<button class="btn btn-purple btn-full" onclick="closeModal();openVoiceAssistantModal()">🎙️ Gemini Voice — المساعد الصوتي الذكي</button>';
+      html += '<button class="btn btn-primary btn-full" onclick="closeModal();openClinicDesksManagerModal()">🖥️ لوحات الريسبشن المباشرة (الـ 9 عيادات)</button>';
       html += '<button class="btn btn-wa btn-full" onclick="closeModal();openBulkVipSendModal()">🌟 إرسال كارت الـ VIP لجميع المرضى</button>';
       if (STATE.role === 'doctor') {
         const alCnt = (STATE.data && STATE.data.alignerLeads) ? STATE.data.alignerLeads.length : 0;
@@ -2668,6 +2757,15 @@
         html += renderPrivateFeedbacksBanner_(d.privateFeedbacks || []);
         html += renderInquiriesBanner_(d.inquiries || []);
         html += renderEmergenciesBanner_(d.emergencies || []);
+      }
+      if (STATE.role === 'doctor') {
+        if (d.unclosedTodayCount > 0) {
+          html += '<div class="alert-box alert-amber" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">';
+          html += '<span style="font-size:12px;font-weight:800;">🪑 يوجد ' + d.unclosedTodayCount + ' مريض حاجز النهارده — لا تنسَ تقفيل حضورهم لحساب دورة الـ 28 يوم بدقة.</span>';
+          html += '<button class="btn btn-primary btn-xs" onclick="switchTab('calendar')">افتح المواعيد ←</button></div>';
+        }
+        html += renderApologyLogsBanner_(d.apologyLogs || []);
+        html += renderPortalPaymentProofsBanner_(d.portalPaymentProofs || []);
       }
       html += renderPendingPromisesBanner_(d.pendingPromises || []);
       html += renderWaitlistMatchesBanner_(d.waitlistMatches || []);
@@ -3526,6 +3624,23 @@
       html += '<button class="btn btn-outline btn-sm" onclick="onRunBookingGuardianNow(this)">🔍 افحص الجدول الآن</button>';
       html += '</div></div>';
 
+      // V10.3: بطاقة النسخ الاحتياطي الأسبوعي والأمان
+      const bkActive = Boolean(STATE.data.backupTriggerActive);
+      html += '<div class="card" style="border-color:var(--border);background:var(--card);">';
+      html += '<div class="card-head" style="margin-bottom:6px;">';
+      html += '<div><div style="font-weight:800;font-size:13.5px;color:var(--primary);">💾 النسخ الاحتياطي والأمان (V10.3)</div>';
+      html += '<div class="card-meta">نسخة احتياطية كاملة تلقائياً كل جمعة 3 ص على Google Drive (آخر 8 نسخ) + إدارة أرقام الدخول السرية.</div></div>';
+      html += '<span class="badge ' + (bkActive ? 'b-green' : 'b-amber') + '">' + (bkActive ? '✅ مفعّل' : 'غير مفعّل') + '</span>';
+      html += '</div>';
+      html += '<div class="actions-row" style="margin-top:6px;">';
+      if (!bkActive) {
+        html += '<button class="btn btn-primary btn-sm" onclick="onSetupWeeklyBackup(this)">🔔 تفعيل النسخ الأسبوعي</button>';
+      }
+      html += '<button class="btn btn-outline btn-sm" onclick="onRunBackupNow(this)">💾 نسخة احتياطية الآن</button>';
+      html += '<button class="btn btn-outline btn-sm" onclick="openUpdatePinsModal()">🔑 تغيير أرقام الدخول</button>';
+      html += '<button class="btn btn-outline btn-sm" onclick="onProtectPatientsSheet(this)">🛡️ حماية سجل المرضى</button>';
+      html += '</div></div>';
+
       // بطاقة مزامنة صور المرضى من Drive + Gemini Voice
       html += '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">';
       html += '<div><div style="font-weight:800;font-size:13px;">📸 صور الحالات على Google Drive (Orthodontics)</div>';
@@ -4302,6 +4417,7 @@
     function openQuickLinksModal() {
       const d = STATE.data;
       let html = '<div class="modal-head"><div style="font-size:16px;font-weight:800;">🔗 الروابط السريعة (نسخ بضغطة)</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      html += '<button class="btn btn-primary btn-full btn-sm" style="margin-bottom:8px;" onclick="openClinicDesksManagerModal()">🖥️ لوحات الريسبشن المباشرة للـ 9 عيادات (Live Desk)</button>';
       if (STATE.role === 'doctor') {
         html += '<button class="btn btn-amber btn-full btn-sm" style="margin-bottom:10px;" onclick="onMigrateSheetLinksToNewSite(this)">🔄 تحديث روابط شيت «العيادات والروابط» للموقع الجديد</button>';
       }
@@ -4327,6 +4443,7 @@
         html += '<div style="font-weight:800;font-size:13px;">' + esc(c.name) + ' <span style="font-weight:400;color:var(--muted);">(' + esc(c.area) + ')</span></div>';
         if (nextInfo) html += '<div class="card-meta">📅 ' + esc(nextInfo) + '</div>';
         html += '<div class="actions-row">';
+        if (c.deskUrl) html += '<button class="btn btn-green btn-sm" onclick="copyText(\'' + escJs(c.deskUrl) + '\')">🖥️ لوحة العيادة</button>';
         if (c.bookingUrl) html += '<button class="btn btn-primary btn-sm" onclick="copyText(\'' + escJs(c.bookingUrl) + '\')">📋 الحجز</button>';
         if (c.mapsUrl) html += '<button class="btn btn-outline btn-sm" onclick="copyText(\'' + escJs(c.mapsUrl) + '\')">📍 اللوكيشن</button>';
         if (STATE.role === 'doctor') html += '<button class="btn btn-amber btn-sm" onclick="onEditClinicReviewLink(\'' + escJs(c.name) + '\', \'' + escJs(c.reviewUrl || '') + '\')">⭐ رابط التقييم</button>';
@@ -4501,7 +4618,17 @@
       html += '</div>';
       html += '<div class="actions-row">';
       html += '<button class="btn btn-outline btn-xs" onclick="openAddWaitlistModal(\'' + escJs(p.clinic) + '\', ' + p.row + ')">⏳ إضافة لقائمة الانتظار</button>';
+      if (STATE.role === 'doctor') {
+        const bRules = p.bookingRules || {};
+        const hasEmOv = Boolean(bRules.earlyOverride && bRules.earlyOverride.active);
+        const hasPayLk = Boolean(bRules.payLock && bRules.payLock.active);
+        html += '<button class="btn ' + (hasEmOv ? 'btn-red' : 'btn-outline') + ' btn-xs" onclick="openBookingRulesModal(' + p.row + ', \'emergency\')">' + (hasEmOv ? '🚨 استثناء طوارئ نشط' : '🚨 استثناء طوارئ بالكارت') + '</button>';
+        html += '<button class="btn ' + (hasPayLk ? 'btn-amber' : 'btn-outline') + ' btn-xs" onclick="openBookingRulesModal(' + p.row + ', \'paylock\')">' + (hasPayLk ? '🔒 مقفول حتى السداد' : '🔒 شرط السداد قبل الحجز') + '</button>';
+      }
       html += '</div>';
+      if (p.portalActivatedAt) {
+        html += '<div style="font-size:11px;color:var(--green-txt);font-weight:800;margin-top:6px;">📲 كارت المتابعة مُفعّل على موبايل المريض (آخر فتح: ' + esc(p.portalActivatedAt) + ')</div>';
+      }
       if (p.bookedDate) {
         html += '<div class="actions-row">';
         html += '<button class="btn btn-outline btn-sm" onclick="openSmartBookingModal(' + p.row + ', true, \'' + escJs(p.bookedDate) + '\')">🔄 نقل ميعاد ' + esc(p.bookedDate) + '</button>';
@@ -5110,6 +5237,1131 @@
       }
     }
 
+    // =========================================================================
+    // V10: واجهات الحجز الذاتي داخل كارت المتابعة + قفل السداد + استثناء الطوارئ + دخول الموبايل
+    // =========================================================================
+    function openPatientPhoneLookupModal() {
+      applyVipPatientDir_();
+      window._vipActivePatientModal = 'phoneLookup';
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">' + vt_('🦷 فتح كارت المتابعة الشخصي', '🦷 Open Your Personal VIP Card') + '</div><div style="display:flex;align-items:center;gap:6px;">' + renderVipLangToggleHtml_(true) + '<button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div></div>';
+      h += '<div class="sub-box" style="font-size:12.5px;line-height:1.6;">اكتب رقم الموبايل المسجّل بيه في عيادة د. محمود عزمي عشان تفتح كارت المتابعة الخاص بيك وتحجز أو تعدّل ميعادك مباشرة.</div>';
+      h += '<div class="field"><label>📱 رقم الموبايل</label><input id="v10PhoneLookupInp" class="input" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" /></div>';
+      h += '<div id="v10PhoneLookupErr" style="color:var(--red);font-size:12px;font-weight:700;min-height:18px;margin-bottom:8px;"></div>';
+      h += '<button class="btn btn-primary btn-full" onclick="submitPatientPhoneLookup(this)">🔓 افتح كارت المتابعة</button>';
+      h += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);text-align:center;">';
+      h += '<a class="btn btn-outline btn-full btn-sm" href="site.html">✨ مريض جديد لأول مرة؟ احجز كشفك من هنا ←</a>';
+      h += '</div>';
+      openModal(h);
+      setTimeout(function() {
+        const inp = document.getElementById('v10PhoneLookupInp');
+        if (inp) {
+          inp.focus();
+          inp.onkeydown = function(e) { if (e.key === 'Enter') submitPatientPhoneLookup(); };
+        }
+      }, 100);
+    }
+
+    function submitPatientPhoneLookup(btn) {
+      const inp = document.getElementById('v10PhoneLookupInp');
+      const errEl = document.getElementById('v10PhoneLookupErr');
+      const phone = inp ? inp.value.trim() : '';
+      if (!phone || phone.replace(/[^\d]/g, '').length < 10) {
+        if (errEl) errEl.textContent = 'يرجى كتابة رقم الموبايل كاملاً (11 رقم).';
+        return;
+      }
+      if (errEl) errEl.textContent = '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري البحث عن ملفك...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.multiple && Array.isArray(res.profiles) && res.profiles.length > 1) {
+            let ph = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">👨‍👩‍👧 اختار ملف المتابعة</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+            ph += '<div class="sub-box" style="font-size:12px;">لقينا أكتر من مريض مسجل بنفس رقم الموبايل ده — اختار اسمك لفتح كارت المتابعة الخاص بك:</div>';
+            res.profiles.forEach(function(pf) {
+              const pUrl = window.location.origin + window.location.pathname + '?p=' + encodeURIComponent(pf.token);
+              ph += '<a class="card" href="' + escAttr(pUrl) + '" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:inherit;padding:12px;">';
+              ph += '<div><div style="font-weight:900;font-size:14px;">' + esc(pf.name) + '</div><div style="font-size:11.5px;color:var(--muted);">🏥 ' + esc(pf.clinic) + '</div></div>';
+              ph += '<span class="badge b-green">افتح ←</span></a>';
+            });
+            openModal(ph);
+          } else if (res && res.token) {
+            closeModal();
+            const targetUrl = window.location.origin + window.location.pathname + '?p=' + encodeURIComponent(res.token);
+            window.location.href = targetUrl;
+          } else {
+            if (btn) { btn.disabled = false; btn.textContent = '🔓 افتح كارت المتابعة'; }
+            if (errEl) errEl.textContent = 'لم يتم العثور على ملف مرتبط بهذا الرقم.';
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔓 افتح كارت المتابعة'; }
+          if (errEl) errEl.textContent = (err && err.message) ? err.message : 'تعذر العثور على الملف';
+        })
+        .lookupPatientPortalByPhone(phone);
+    }
+
+    function openVipCompleteProfileModal_(isReschedule, profileStatus) {
+      const ps = profileStatus || {};
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">✍️ استكمال بياناتك (مرة واحدة فقط)</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="sub-box" style="font-size:12px;line-height:1.6;">هتسجّل البيانات الناقصة دي <b>مرة واحدة بس</b> في ملفك عشان تأكيد مواعيدك يوصلك مظبوط، وبعد كده هتحجز بضغطة واحدة من غير ما تكتب حاجة تاني 🦷✨</div>';
+
+      if (ps.missingName) {
+        h += '<div class="field"><label>👤 الاسم بالكامل</label><input id="v10ProfName" class="input" value="' + escAttr(ps.name || '') + '" placeholder="اكتب اسمك ثلاثي" /></div>';
+      }
+      if (ps.missingPhone) {
+        h += '<div class="field"><label>📱 رقم الموبايل (واتساب)</label><input id="v10ProfPhone" class="input" type="tel" inputmode="tel" value="' + escAttr(ps.phone || '') + '" placeholder="01xxxxxxxxx" /></div>';
+      }
+      if (ps.missingEmail) {
+        h += '<div class="field"><label>📧 البريد الإلكتروني (لاستلام تأكيد الميعاد)</label><input id="v10ProfEmail" class="input" type="email" inputmode="email" dir="ltr" placeholder="name@example.com" /></div>';
+        h += '<label style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);font-weight:700;margin:-4px 0 12px;cursor:pointer;"><input id="v10ProfSkipEmail" type="checkbox" onchange="var e=document.getElementById(\'v10ProfEmail\');if(e){e.disabled=this.checked;if(this.checked)e.value=\'\';}" /><span>معنديش إيميل — تخطي (لا تسألني مرة أخرى)</span></label>';
+      }
+
+      h += '<div id="v10ProfErr" style="color:var(--red);font-size:12px;font-weight:700;min-height:18px;margin-bottom:6px;"></div>';
+      h += '<button class="btn btn-primary btn-full" onclick="submitVipCompleteProfile(' + (isReschedule ? 'true' : 'false') + ', this)">✅ حفظ البيانات والمتابعة للحجز ←</button>';
+      openModal(h);
+    }
+
+    function submitVipCompleteProfile(isReschedule, btn) {
+      const nameEl = document.getElementById('v10ProfName');
+      const phoneEl = document.getElementById('v10ProfPhone');
+      const emailEl = document.getElementById('v10ProfEmail');
+      const skipEl = document.getElementById('v10ProfSkipEmail');
+      const errEl = document.getElementById('v10ProfErr');
+
+      const payload = {
+        token: window._vipToken,
+        name: nameEl ? nameEl.value.trim() : undefined,
+        phone: phoneEl ? phoneEl.value.trim() : undefined,
+        email: emailEl ? emailEl.value.trim() : undefined,
+        skipEmail: skipEl ? Boolean(skipEl.checked) : false
+      };
+
+      if (nameEl && payload.name.length < 2) {
+        if (errEl) errEl.textContent = 'يرجى كتابة الاسم بشكل صحيح.';
+        return;
+      }
+      if (phoneEl && payload.phone.replace(/[^\d٠-٩]/g, '').length < 10) {
+        if (errEl) errEl.textContent = 'يرجى كتابة رقم الموبايل كاملاً (11 رقم).';
+        return;
+      }
+      if (emailEl && !payload.skipEmail && (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email))) {
+        if (errEl) errEl.textContent = 'يرجى كتابة إيميل صحيح أو اختيار "معنديش إيميل — تخطي".';
+        return;
+      }
+
+      if (errEl) errEl.textContent = '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (window._vipInfo && window._vipInfo.v10Booking && res && res.profileStatus) {
+            window._vipInfo.v10Booking.profileStatus = res.profileStatus;
+          }
+          showToast((res && res.message) ? res.message : '✅ تم حفظ بياناتك!');
+          openVipSelfBookingModal(isReschedule, true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '✅ حفظ البيانات والمتابعة للحجز ←'; }
+          if (errEl) errEl.textContent = (err && err.message) ? err.message : 'تعذر حفظ البيانات';
+        })
+        .savePortalPatientProfile(payload);
+    }
+
+    function openVipSelfBookingModal(isReschedule, skipProfileCheck) {
+      const tk = window._vipToken;
+      if (!tk || tk === 'DEMO') return;
+      const ps = (window._vipInfo && window._vipInfo.v10Booking && window._vipInfo.v10Booking.profileStatus) || null;
+      if (!skipProfileCheck && ps && ps.needsCompletion) {
+        openVipCompleteProfileModal_(isReschedule, ps);
+        return;
+      }
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">' + (isReschedule ? '🔄 تعديل ميعاد الجلسة' : '📅 حجز ميعادك القادم') + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="loader" style="padding:28px 10px;">⏳ جاري جلب المواعيد المتاحة لعيادتك...</div>';
+      openModal(h);
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          renderVipSelfBookingModal_(res);
+        })
+        .withFailureHandler(function(err) {
+          closeModal();
+          handleErr(err);
+        })
+        .getPortalBookingOptions(tk);
+    }
+
+    function renderVipSelfBookingModal_(res) {
+      if (!res || !res.ok) {
+        openModal('<div class="modal-head"><div style="font-size:15px;font-weight:800;">⚠️ تعذر التحميل</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div><div class="alert-box alert-red">حدث خطأ أثناء تحميل المواعيد المتاحة.</div>');
+        return;
+      }
+      const sum = res.summary || {};
+      const isResch = Boolean(res.isReschedule);
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">' + (isResch ? '🔄 تعديل الميعاد' : '📅 حجز الميعاد القادم') + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="sub-box" style="font-size:12px;line-height:1.6;">';
+      h += '<div>🏥 العيادة: <b>' + esc(res.clinic || '') + '</b></div>';
+      h += '<div>⏱️ نوع الجلسة المحدد من د. محمود: <b>' + esc(sum.sessionLabel || '') + '</b></div>';
+      if (sum.earliestAllowedArabic && !sum.earlyOverride) {
+        h += '<div style="font-size:11px;color:var(--muted);margin-top:2px;">📆 المواعيد المتاحة تبدأ من: <b>' + esc(sum.earliestAllowedArabic) + '</b> (دورة المتابعة 28 يوم)</div>';
+      } else if (sum.earlyOverride) {
+        h += '<div style="font-size:11px;color:var(--red);font-weight:800;margin-top:2px;">🚨 استثناء حجز مبكر/طوارئ مفعّل لمرة واحدة من د. محمود</div>';
+      }
+      h += '</div>';
+
+      if (res.blocked) {
+        h += '<div class="alert-box alert-red">' + esc(res.reason || 'الحجز غير متاح حالياً') + '</div>';
+        openModal(h);
+        return;
+      }
+
+      const days = res.days || [];
+      if (!days.length) {
+        h += '<div class="empty-box" style="padding:18px;font-size:12.5px;line-height:1.7;">';
+        h += '⏳ لم يتم فتح جدول يوم عيادتك القادم بعد تاريخ <b>' + esc(sum.earliestAllowedArabic || sum.earliestAllowedDate || '') + '</b> بعد.<br>سنقوم بتذكيرك تلقائياً فور فتح المواعيد! 🦷';
+        h += '</div>';
+        openModal(h);
+        return;
+      }
+
+      window._vipBookDays = days;
+      window._vipBookDayIdx = 0;
+      window._vipBookIsResch = isResch;
+      window._vipBookDur = sum.durationMin || 15;
+
+      h += '<div class="field"><label>1️⃣ اختار اليوم المتاح</label><div class="chips-wrap" id="vipDayChips">';
+      days.forEach(function(d, idx) {
+        h += '<button class="chip ' + (idx === 0 ? 'active' : '') + '" onclick="selectVipBookDay(' + idx + ')">' + esc(d.dayLabel) + (d.isFull ? ' (مكتمل)' : (' (' + d.slots.length + ')')) + '</button>';
+      });
+      h += '</div></div>';
+      h += '<div id="vipSlotsContainer"></div>';
+      openModal(h);
+      selectVipBookDay(0);
+    }
+
+    function selectVipBookDay(idx) {
+      window._vipBookDayIdx = idx;
+      const chips = document.querySelectorAll('#vipDayChips .chip');
+      chips.forEach(function(c, i) { c.classList.toggle('active', i === idx); });
+      const d = (window._vipBookDays || [])[idx];
+      const box = document.getElementById('vipSlotsContainer');
+      if (!d || !box) return;
+
+      let h = '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">🕒 ساعات العيادة: <b>' + esc(d.hoursLabel || '') + '</b></div>';
+      if (d.isFull || !d.slots || !d.slots.length) {
+        h += '<div class="alert-box alert-amber" style="font-size:12px;">';
+        h += '<div style="font-weight:800;margin-bottom:6px;">🔥 ' + ((window._vipBookDur || 15) >= 25 ? ('لا توجد خانة متصلة (30 دقيقة) متبقية يوم ' + esc(d.dayLabel) + '.') : ('مواعيد يوم ' + esc(d.dayLabel) + ' اكتملت بالكامل.')) + '</div>';
+        h += '<button class="btn btn-primary btn-full btn-sm" onclick="submitVipWaitlistForDay(\'' + escJs(d.dateStr) + '\', this)">🔔 نبّهني فوراً لو خانة فضيت في اليوم ده</button>';
+        h += '</div>';
+        box.innerHTML = h;
+        return;
+      }
+
+      h += '<div class="field"><label>2️⃣ اختار الساعة المناسبة (' + (window._vipBookDur || 15) + ' دقيقة)</label>';
+      h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">';
+      d.slots.forEach(function(sl) {
+        h += '<button class="btn btn-outline btn-sm" style="font-weight:800;padding:10px 4px;" onclick="confirmVipSlotPick(\'' + escJs(d.dateStr) + '\',\'' + escJs(d.dayLabel) + '\',\'' + escJs(sl.time24) + '\',\'' + escJs(sl.timeAr) + '\', this)">' + esc(sl.timeAr) + '</button>';
+      });
+      h += '</div></div>';
+      box.innerHTML = h;
+      if (typeof vipIsEn_ === 'function' && vipIsEn_()) vipTranslateSubtreeToEn_(box);
+    }
+
+    function confirmVipSlotPick(dateStr, dayLabel, time24, timeAr, btn) {
+      const isResch = Boolean(window._vipBookIsResch);
+      const cMsg = vipIsEn_() ? ((isResch ? 'Confirm rescheduling your visit to:\n' : 'Confirm booking your visit:\n') + vipTranslateStrEn_(dayLabel) + '\nat ' + vipTranslateStrEn_(timeAr) + '?') : ((isResch ? 'تأكيد تعديل ميعادك إلى:\n' : 'تأكيد حجز ميعادك:\n') + dayLabel + '\nالساعة ' + timeAr + '؟');
+      if (!confirm(cMsg)) return;
+      if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+      showToast('⏳ جاري تثبيت الميعاد...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم تأكيد الميعاد بنجاح!');
+          if (typeof burstGoldConfetti_ === 'function') burstGoldConfetti_();
+          openVipPatientPortal_(window._vipToken);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = timeAr; }
+          handleErr(err);
+        })
+        .submitPortalBooking({
+          token: window._vipToken,
+          dateStr: dateStr,
+          startTime: time24,
+          isReschedule: isResch
+        });
+    }
+
+    function submitVipWaitlistForDay(dateStr, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التسجيل...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '🔔 تم تسجيلك في قائمة الانتظار!');
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔔 نبّهني فوراً لو خانة فضيت'; }
+          handleErr(err);
+        })
+        .submitPortalWaitlist({ token: window._vipToken, dateStr: dateStr });
+    }
+
+    function openVipSelfApologyModal() {
+      const info = window._vipInfo || {};
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🚫 اعتذار عن الميعاد</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="sub-box" style="font-size:12px;line-height:1.6;">' + (info.isBooked ? 'سيتم إلغاء حجزك الحالي وإتاحة الخانة لمريض آخر، وترحيل متابعتك تلقائياً ليوم العيادة القادم.' : 'سيتم تسجيل اعتذارك عن العيادة القادمة وترحيل ميعادك تلقائياً للعيادة اللي بعدها.') + '</div>';
+      h += '<div class="field"><label>سبب الاعتذار (اختياري)</label><input id="vipSelfApReason" class="input" value="ظروف شخصية" placeholder="مثال: سفر / امتحانات..." /></div>';
+      h += '<button class="btn btn-red btn-full" onclick="submitVipSelfApology(this)">✅ تأكيد الاعتذار والترحيل للعيادة القادمة</button>';
+      openModal(h);
+    }
+
+    function submitVipSelfApology(btn) {
+      const rEl = document.getElementById('vipSelfApReason');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التسجيل...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم تسجيل اعتذارك بنجاح');
+          openVipPatientPortal_(window._vipToken);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '✅ تأكيد الاعتذار والترحيل للعيادة القادمة'; }
+          handleErr(err);
+        })
+        .submitPortalApology({ token: window._vipToken, reason: rEl ? rEl.value.trim() : '' });
+    }
+
+    function openVipPaymentProofModal() {
+      const v10b = (window._vipInfo && window._vipInfo.v10Booking) || {};
+      window._vipProofB64 = '';
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">📸 إرسال صورة تحويل إنستاباي</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      if (v10b.instaPayHandle) {
+        h += '<div class="sub-box" style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span style="font-size:12px;font-weight:800;direction:ltr;">InstaPay: ' + esc(v10b.instaPayHandle) + '</span><button class="btn btn-outline btn-xs" onclick="copyText(\'' + escJs(v10b.instaPayHandle) + '\')">📋 نسخ</button></div>';
+      }
+      h += '<div class="field"><label>المبلغ المحوّل (ج.م)</label><input id="vipProofAmt" class="input" type="number" inputmode="numeric" value="' + (v10b.paymentAmount || '') + '" placeholder="مثال: 1500" /></div>';
+      h += '<div class="field"><label>صورة إيصال التحويل (Screenshot)</label><input id="vipProofFile" class="input" type="file" accept="image/*" onchange="onVipProofPhotoSelected(this)" /></div>';
+      h += '<div id="vipProofPreview" style="margin-bottom:10px;text-align:center;"></div>';
+      h += '<div class="field"><label>ملاحظة (اختياري)</label><input id="vipProofNote" class="input" placeholder="اسم المحوّل أو رقم العملية..." /></div>';
+      h += '<button class="btn btn-primary btn-full" onclick="submitVipPaymentProof(this)">📤 إرسال الإيصال لفتح الحجز</button>';
+      openModal(h);
+    }
+
+    function onVipProofPhotoSelected(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const maxW = 1100;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = cv.toDataURL('image/jpeg', 0.8);
+          window._vipProofB64 = dataUrl;
+          const prev = document.getElementById('vipProofPreview');
+          if (prev) prev.innerHTML = '<img src="' + dataUrl + '" style="max-height:170px;border-radius:10px;border:1px solid var(--border);" />';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitVipPaymentProof(btn) {
+      if (!window._vipProofB64) {
+        showToast('⚠️ يرجى اختيار صورة إيصال التحويل أولاً');
+        return;
+      }
+      const amtEl = document.getElementById('vipProofAmt');
+      const noteEl = document.getElementById('vipProofNote');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري رفع الإيصال...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم إرسال الإيصال بنجاح!');
+          openVipPatientPortal_(window._vipToken);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '📤 إرسال الإيصال لفتح الحجز'; }
+          handleErr(err);
+        })
+        .submitPortalPaymentProof({
+          token: window._vipToken,
+          amount: amtEl ? Number(amtEl.value) || 0 : 0,
+          note: noteEl ? noteEl.value.trim() : '',
+          photoBase64: window._vipProofB64,
+          photoMime: 'image/jpeg'
+        });
+    }
+
+    // --- واجهات الدكتور: استثناء الطوارئ + قفل السداد + مراجعة إيصالات إنستاباي ---
+    function openBookingRulesModal(rowNum, focusMode) {
+      const p = (STATE.data.patients || []).find(function(x) { return x.row === rowNum; });
+      if (!p) return;
+      const rules = p.bookingRules || {};
+      const emOv = (rules.earlyOverride && rules.earlyOverride.active) ? rules.earlyOverride : null;
+      const payLk = (rules.payLock && rules.payLock.active) ? rules.payLock : null;
+
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">⚙️ صلاحيات الحجز بالكارت: ' + esc(p.name) + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+
+      // قسم 1: استثناء الطوارئ / الحجز المبكر
+      h += '<div class="sub-box" style="' + (focusMode === 'emergency' ? 'border-color:var(--red);' : '') + '">';
+      h += '<div style="font-size:13px;font-weight:900;color:var(--red);margin-bottom:6px;">🚨 استثناء حجز طوارئ / مبكر (تجاوز قاعدة 28 يوم لمرة واحدة)</div>';
+      if (emOv) {
+        h += '<div style="font-size:12px;margin-bottom:8px;">مفعّل حالياً: <b>' + emOv.durationMin + ' دقيقة</b> • ' + esc(emOv.reason || '') + ' (يُغلق تلقائياً بعد الحجز)</div>';
+        h += '<button class="btn btn-outline btn-sm" onclick="saveBookingRuleQuick(' + p.row + ', {earlyOverride:{active:false}}, this)">❌ إلغاء استثناء الطوارئ</button>';
+      } else {
+        h += '<div class="field" style="margin-bottom:8px;"><label>مدة جلسة الطوارئ</label><select id="v10EmDur" class="input"><option value="15">🟢 15 دقيقة (لصق براكت / قص سلك)</option><option value="30">🔴 30 دقيقة (إجراء مطوّل)</option></select></div>';
+        h += '<div class="field" style="margin-bottom:8px;"><label>سبب الاستثناء</label><input id="v10EmReason" class="input" value="طوارئ — استثناء من د. محمود" /></div>';
+        h += '<button class="btn btn-red btn-full btn-sm" onclick="saveBookingRuleQuick(' + p.row + ', {earlyOverride:{active:true, durationMin:Number(document.getElementById(\'v10EmDur\').value), reason:document.getElementById(\'v10EmReason\').value}}, this)">🚨 افتح الحجز فوراً في كارت المريض</button>';
+      }
+      h += '</div>';
+
+      // قسم 2: قفل الحجز حتى السداد
+      h += '<div class="sub-box" style="' + (focusMode === 'paylock' ? 'border-color:var(--amber);' : '') + '">';
+      h += '<div style="font-size:13px;font-weight:900;color:var(--amber-txt);margin-bottom:6px;">🔒 شرط السداد قبل الحجز في الكارت</div>';
+      h += '<div style="font-size:11px;color:var(--muted);margin-bottom:7px;">(أي «وعد بالدفع» معلّق يقفل الحجز تلقائياً — وهذا الزر لإضافة قفل يدوي لأي متأخرات أخرى)</div>';
+      if (payLk) {
+        h += '<div style="font-size:12px;margin-bottom:8px;">مقفول حالياً بمبلغ: <b>' + (payLk.amount || 0).toLocaleString() + ' ج.م</b> • ' + esc(payLk.reason || '') + '</div>';
+        h += '<button class="btn btn-green btn-sm" onclick="saveBookingRuleQuick(' + p.row + ', {payLock:{active:false}}, this)">🔓 فتح الحجز وإزالة القفل</button>';
+      } else {
+        h += '<div class="field" style="margin-bottom:8px;"><label>المبلغ المطلوب سداده (ج.م)</label><input id="v10PayAmt" class="input" type="number" inputmode="numeric" placeholder="مثال: 1500" /></div>';
+        h += '<div class="field" style="margin-bottom:8px;"><label>سبب/وصف للمريض</label><input id="v10PayReason" class="input" value="قسط متابعة مستحق قبل تأكيد الموعد القادم" /></div>';
+        h += '<button class="btn btn-amber btn-full btn-sm" onclick="saveBookingRuleQuick(' + p.row + ', {payLock:{active:true, amount:Number(document.getElementById(\'v10PayAmt\').value)||0, reason:document.getElementById(\'v10PayReason\').value}}, this)">🔒 تفعيل قفل السداد قبل الحجز</button>';
+      }
+      h += '</div>';
+
+      openModal(h);
+    }
+
+    function saveBookingRuleQuick(rowNum, patchObj, btn) {
+      patchObj.row = rowNum;
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري تحديث صلاحيات الكارت...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم التحديث');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .setPatientBookingRules(patchObj);
+    }
+
+    function renderPortalPaymentProofsBanner_(list) {
+      if (!list || !list.length) return '';
+      let h = '<div class="alert-box alert-amber" style="border-color:var(--primary);margin-bottom:10px;">';
+      h += '<div style="font-weight:900;font-size:13px;margin-bottom:7px;">💳 إيصالات تحويل إنستاباي من كارت المرضى (' + list.length + ') — بانتظار فتح الحجز</div>';
+      list.forEach(function(pr) {
+        h += '<div style="background:var(--card);color:var(--text);border:1px solid var(--primary);border-radius:10px;padding:9px 10px;margin-bottom:7px;">';
+        h += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">';
+        h += '<div><div style="font-weight:900;font-size:13px;">' + esc(pr.name) + (pr.amount ? (' — <span style="color:var(--green-txt);">' + pr.amount.toLocaleString() + ' ج.م</span>') : '') + '</div>';
+        h += '<div style="font-size:11px;color:var(--muted);">🏥 ' + esc((pr.clinic || '').replace(' Dental Clinic', '')) + ' • 🕒 ' + esc(pr.dateDisplay) + '</div>';
+        if (pr.note) h += '<div style="font-size:11.5px;margin-top:3px;">📝 ' + esc(pr.note) + '</div>';
+        h += '</div>';
+        if (pr.photoThumb) {
+          h += '<a href="' + escAttr(pr.photoView) + '" target="_blank"><img src="' + escAttr(pr.photoThumb) + '" style="width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" /></a>';
+        }
+        h += '</div>';
+        h += '<div class="actions-row" style="margin-top:7px;">';
+        h += '<button class="btn btn-green btn-xs" onclick="onReviewPortalProof(\'' + escJs(pr.id) + '\', true, this)">✅ تأكيد الاستلام وفتح الحجز</button>';
+        h += '<button class="btn btn-red btn-xs" onclick="onReviewPortalProof(\'' + escJs(pr.id) + '\', false, this)">❌ رفض</button>';
+        if (pr.photoView) h += '<a class="btn btn-outline btn-xs" href="' + escAttr(pr.photoView) + '" target="_blank">🖼️ عرض الإيصال</a>';
+        h += '</div></div>';
+      });
+      h += '</div>';
+      return h;
+    }
+
+    function onReviewPortalProof(proofId, approve, btn) {
+      let rejectReason = '';
+      if (!approve) {
+        rejectReason = prompt('سبب الرفض (سيظهر للمريض في الكارت):', 'الصورة غير واضحة — يرجى إعادة رفع إيصال التحويل');
+        if (rejectReason === null) return;
+      } else if (!confirm('تأكيد استلام التحويل وفتح الحجز في كارت المريض فوراً؟')) {
+        return;
+      }
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري التنفيذ...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          showToast((res && res.message) ? res.message : '✅ تم التحديث');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .reviewPortalPaymentProof({ proofId: proofId, approve: approve, rejectReason: rejectReason });
+    }
+
+    // =========================================================================
+    // V10.2: لوحة الريسبشن المباشرة للعيادات (Live Clinic Desk + Manager Modal)
+    // =========================================================================
+    function openClinicDesksManagerModal() {
+      const d = STATE.data || {};
+      const clinics = d.clinics || [];
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🖥️ لوحات الريسبشن المباشرة (الـ 9 عيادات)</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="sub-box" style="font-size:12px;line-height:1.6;">لكل عيادة رابط خاص مشفّر يعرض <b>عيادتها فقط لايف</b>: ساعات دوام الدكتور الفعلية + مين حجز بالساعة + مين لسه ما حجزش (مع تذكير واتساب) + زر تسجيل الاعتذار. ويمكنك تغيير رابط أي عيادة بضغطة لإلغاء الرابط القديم فوراً.</div>';
+
+      clinics.forEach(function(c) {
+        const shortName = String(c.name || '').replace(' Dental Clinic', '');
+        const deskUrl = c.deskUrl || '';
+        const secDigits = (c.secretaryPhone && c.secretaryPhone !== '—') ? c.secretaryPhone.replace(/[^\d]/g, '').replace(/^0/, '20') : '';
+        const shareMsg = 'أهلاً بحضراتكم 👋 ده رابط لوحة متابعة التقويم المباشرة الخاصة بعيادة ' + c.name + ' (د. محمود عزمي):\n' + deskUrl +
+          '\n\n✨ تقدروا تفتحوه في أي وقت وتثبّتوه كأيقونة على الموبايل أو الكمبيوتر عشان تعرفوا لحظياً:\n' +
+          '• ساعات شغل الدكتور يوم العيادة (من كام لكام)\n' +
+          '• مين حجز بالفعل بالساعة (🟢 15 د / 🔴 30 د)\n' +
+          '• مين لسه ما حجزش مع زرار تذكير واتساب واعتذار فوري 🦷';
+        const waShareUrl = deskUrl ? ('https://wa.me/' + secDigits + '?text=' + encodeURIComponent(shareMsg)) : '';
+
+        h += '<div class="card" style="padding:11px 12px;">';
+        h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">';
+        h += '<div><div style="font-weight:900;font-size:13.5px;">🏥 ' + esc(shortName) + '</div>';
+        if (c.area) h += '<div style="font-size:11px;color:var(--muted);">' + esc(c.area) + '</div>';
+        h += '</div>';
+        h += '<span class="badge b-green" style="font-size:10px;">Live Desk</span>';
+        h += '</div>';
+
+        h += '<div class="actions-row" style="margin-top:6px;">';
+        if (deskUrl) {
+          h += '<button class="btn btn-primary btn-xs" onclick="copyText(\'' + escJs(deskUrl) + '\')">📋 نسخ الرابط</button>';
+          h += '<a class="btn btn-wa btn-xs" href="' + escAttr(waShareUrl) + '" target="_blank">📲 إرسال للعيادة</a>';
+          h += '<a class="btn btn-outline btn-xs" href="' + escAttr(deskUrl) + '" target="_blank">👁️ معاينة</a>';
+        }
+        if (STATE.role === 'doctor') {
+          h += '<button class="btn btn-outline btn-xs" style="color:var(--red);border-color:var(--red);" onclick="onRegenerateClinicDeskToken(\'' + escJs(c.name) + '\', this)">🔄 تغيير الرابط</button>';
+        }
+        h += '</div></div>';
+      });
+
+      openModal(h);
+    }
+
+    function onRegenerateClinicDeskToken(clinicName, btn) {
+      if (!confirm('تأكيد تغيير رابط لوحة عيادة ' + clinicName + '؟\n⚠️ الرابط القديم سيتوقف عن العمل فوراً ولن يعمل إلا الرابط الجديد.')) return;
+      if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+      showToast('⏳ جاري إصدار رابط جديد مشفّر...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (STATE.data && Array.isArray(STATE.data.clinics) && res && res.deskUrl) {
+            const c = STATE.data.clinics.find(function(x) { return x.name === clinicName; });
+            if (c) { c.deskToken = res.deskToken; c.deskUrl = res.deskUrl; }
+          }
+          showToast((res && res.message) ? res.message : '✅ تم تحديث الرابط');
+          openClinicDesksManagerModal();
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔄 تغيير الرابط'; }
+          handleErr(err);
+        })
+        .regenerateClinicDeskToken(clinicName);
+    }
+
+    function openClinicDeskView_(token, keepDayIdx) {
+      document.documentElement.lang = 'ar';
+      document.documentElement.dir = 'rtl';
+      window._deskToken = token;
+      if (typeof keepDayIdx === 'number') window._deskDayIdx = keepDayIdx;
+      else if (window._deskDayIdx === undefined) window._deskDayIdx = 0;
+
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('patientPortalShell').classList.add('hidden');
+      const shell = document.getElementById('clinicDeskShell');
+      shell.classList.remove('hidden');
+
+      if (!window._deskData) {
+        shell.innerHTML = '<div class="loader" style="padding-top:90px;">⏳ جاري تحميل جدول العيادة المباشر...</div>';
+      }
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          window._deskData = data;
+          renderClinicDeskView_();
+        })
+        .withFailureHandler(function(err) {
+          shell.innerHTML = '<div style="max-width:520px;margin:60px auto;padding:16px;"><div class="alert-box alert-red" style="font-size:13px;line-height:1.7;">⚠️ ' + esc(err && err.message ? err.message : 'رابط لوحة العيادة غير صالح') + '</div></div>';
+        })
+        .getClinicDeskData(token);
+    }
+
+    function dismissDeskA2hs() {
+      try { localStorage.setItem('desk_a2hs_dismissed', '1'); } catch (e) {}
+      const el = document.getElementById('deskA2hsBanner');
+      if (el) el.classList.add('hidden');
+    }
+
+    function openDeskA2hsGuide() {
+      if (_deferredA2hsPrompt) {
+        _deferredA2hsPrompt.prompt();
+        _deferredA2hsPrompt.userChoice.then(function() { _deferredA2hsPrompt = null; });
+        return;
+      }
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">📲 تثبيت لوحة العيادة كأيقونة</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="sub-box" style="font-size:13px;line-height:1.8;">';
+      if (isIOS) {
+        h += '<b>على الآيفون (Safari):</b><br>1️⃣ اضغط علامة المشاركة <b>(⬆️)</b> أسفل الشاشة.<br>2️⃣ اختار <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>إضافة</b>.<br>هتنزل أيقونة <b>لوحة العيادة</b> وتفتح جدول د. محمود مباشرة ✨';
+      } else {
+        h += '<b>على أندرويد / كمبيوتر (Chrome):</b><br>1️⃣ اضغط الثلاث نقط <b>(⋮)</b> بالأعلى.<br>2️⃣ اختار <b>«تثبيت التطبيق / إضافة إلى الشاشة الرئيسية»</b>.<br>هتفتح لوحة العيادة بضغطة واحدة في أي وقت ✨';
+      }
+      h += '</div><button class="btn btn-primary btn-full" onclick="closeModal()">تمام 👍</button>';
+      openModal(h);
+    }
+
+    function selectDeskDay(idx) {
+      window._deskDayIdx = idx;
+      renderClinicDeskView_();
+    }
+
+    function renderClinicDeskView_() {
+      const data = window._deskData;
+      const shell = document.getElementById('clinicDeskShell');
+      if (!data || !shell) return;
+
+      const days = data.days || [];
+      let dayIdx = Number(window._deskDayIdx) || 0;
+      if (dayIdx >= days.length) dayIdx = 0;
+      window._deskDayIdx = dayIdx;
+      const day = days[dayIdx] || null;
+      const isDark = document.body.classList.contains('dark');
+      const isStandalone = Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || Boolean(window.navigator.standalone);
+
+      let h = '<header style="position:sticky;top:0;z-index:20;">';
+      h += '<div class="header-top">';
+      h += '<div class="header-brand">';
+      h += '<img src="logo-emblem.png" alt="MA" class="header-emblem" />';
+      h += '<div><div class="header-title" style="font-size:14.5px;">🏥 ' + esc(String(data.clinic || '').replace(' Dental Clinic', '')) + '</div>';
+      h += '<div class="header-sub">لوحة التقويم المباشرة • د. محمود عزمي' + (data.area ? (' • ' + esc(data.area)) : '') + '</div></div>';
+      h += '</div>';
+      h += '<div style="display:flex;gap:5px;">';
+      h += '<button class="icon-btn" onclick="toggleTheme();renderClinicDeskView_();">' + (isDark ? '☀️' : '🌙') + '</button>';
+      h += '<button class="icon-btn" onclick="showToast(\'⏳ جاري التحديث...\');openClinicDeskView_(window._deskToken, window._deskDayIdx);">🔄</button>';
+      h += '</div></div></header>';
+
+      h += '<main style="max-width:740px;margin:0 auto;padding:12px 12px 48px;">';
+
+      if (!isStandalone && !localStorage.getItem('desk_a2hs_dismissed')) {
+        h += '<div class="card" id="deskA2hsBanner" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-color:var(--primary);background:var(--primary-light);">';
+        h += '<div style="font-size:12px;font-weight:800;color:var(--primary);">📲 ثبّت لوحة العيادة على شاشة الموبايل أو الكمبيوتر للوصول الفوري</div>';
+        h += '<div style="display:flex;gap:5px;flex-shrink:0;"><button class="btn btn-primary btn-xs" onclick="openDeskA2hsGuide()">تثبيت</button><button class="btn btn-outline btn-xs" onclick="dismissDeskA2hs()">✕</button></div>';
+        h += '</div>';
+      }
+
+      // شريط سريع: آخر تحديث + زرار حجز كشف جديد للعيادة
+      h += '<div class="sync-bar" style="margin-bottom:10px;">';
+      h += '<div class="sync-note">🟢 مباشر • آخر تحديث: <b>' + esc(data.lastUpdatedAr || '') + '</b></div>';
+      if (data.bookingUrl) {
+        h += '<a class="btn btn-primary btn-sm" href="' + escAttr(data.bookingUrl) + '" target="_blank" style="white-space:nowrap;">➕ حجز كشف جديد</a>';
+      }
+      h += '</div>';
+
+      if (!days.length) {
+        h += '<div class="empty-box" style="padding:26px 14px;font-size:13px;line-height:1.7;">📅 لا توجد أيام عيادة مجدولة خلال الـ 30 يوم القادمين حالياً.<br>اضغط 🔄 للتحديث لاحقاً.</div>';
+        h += '</main>';
+        shell.innerHTML = h;
+        return;
+      }
+
+      // تبويبات أيام العيادة القادمة
+      h += '<div class="chips" style="margin-bottom:10px;">';
+      days.forEach(function(dItem, i) {
+        const tag = dItem.daysFromNow === 0 ? '🔥 النهارده' : (dItem.daysFromNow === 1 ? '⏰ بكرة' : dItem.shortLabel);
+        h += '<button class="chip ' + (i === dayIdx ? 'active' : '') + '" onclick="selectDeskDay(' + i + ')">' + esc(tag) + ' (' + dItem.confirmed.length + '✅ / ' + dItem.pending.length + '⏳)</button>';
+      });
+      h += '</div>';
+
+      if (day) {
+        const dBadge = day.daysFromNow === 0 ? '🔥 النهارده' : (day.daysFromNow === 1 ? '⏰ بكرة' : ('بعد ' + day.daysFromNow + ' يوم'));
+
+        // بطاقة ملخص ساعات الشفت + وقت الشغل الفعلي للدكتور
+        h += '<div class="card" style="border-color:var(--primary);background:var(--card);">';
+        h += '<div class="card-head" style="margin-bottom:8px;">';
+        h += '<div><div style="font-size:16px;font-weight:900;color:var(--text);">📅 ' + esc(day.dayLabel) + '</div>';
+        h += '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">المصدر: ' + esc(day.hoursSource || 'الجدول') + '</div></div>';
+        h += '<span class="badge ' + (day.daysFromNow <= 1 ? 'b-red' : 'b-green') + '">' + esc(dBadge) + '</span>';
+        h += '</div>';
+
+        h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;">';
+        h += '<div style="background:var(--soft);border:1px solid var(--border);border-radius:11px;padding:9px 11px;">';
+        h += '<div style="font-size:11px;color:var(--muted);font-weight:700;">🕒 ساعات الدوام المتاحة للدكتور</div>';
+        h += '<div style="font-size:14.5px;font-weight:900;color:var(--primary);margin-top:3px;">' + esc(day.hoursLabel) + '</div>';
+        h += '</div>';
+
+        h += '<div style="background:var(--primary-light);border:1px solid var(--primary);border-radius:11px;padding:9px 11px;">';
+        h += '<div style="font-size:11px;color:var(--primary);font-weight:800;">⚡ وقت شغل الدكتور الفعلي (أول ← آخر حجز)</div>';
+        h += '<div style="font-size:14.5px;font-weight:900;color:var(--text);margin-top:3px;">' + esc(day.actualWorkLabel) + '</div>';
+        h += '</div>';
+        h += '</div>';
+
+        h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">';
+        h += '<span class="badge b-green">✅ حاجز: ' + day.confirmed.length + ' (🟢 ' + day.confirmedGreenCount + ' | 🔴 ' + day.confirmedRedCount + ')</span>';
+        h += '<span class="badge ' + (day.pending.length ? 'b-amber' : 'b-green') + '">' + (day.pending.length ? ('⏳ لسه ما حجزش: ' + day.pending.length) : '🎉 الكل حاجز') + '</span>';
+        if (day.isFull) {
+          h += '<span class="badge b-red">🔥 مكتمل (0 د متاحة)</span>';
+        } else if (day.freeMin > 0) {
+          h += '<span class="badge ' + (day.freeMin <= 30 ? 'b-red' : 'b-gray') + '">🆓 متبقي: ' + day.freeMin + ' د متاحة</span>';
+        }
+        h += '</div>';
+
+        if (!day.isFull && day.freeSlotsPreview && day.freeSlotsPreview.length) {
+          h += '<div style="font-size:11px;color:var(--muted);margin-top:7px;">🕒 أمثلة ساعات فاضية: <b>' + esc(day.freeSlotsPreview.join(' • ')) + '</b></div>';
+        }
+        h += '</div>';
+
+        // القسم 1: مين حجز (جاي أكيد — مرتب بالساعة)
+        h += '<div class="section-title">';
+        h += '<span>✅ مين حجز — جاي أكيد (' + day.confirmed.length + ')</span>';
+        h += '<button class="btn btn-outline btn-xs" onclick="copyText(\'' + escJs(day.confirmedCopyText || '') + '\')">📋 نسخ الكشف</button>';
+        h += '</div>';
+
+        if (!day.confirmed.length) {
+          h += '<div class="empty-box">لا توجد حجوزات مؤكدة لهذا اليوم حتى الآن.</div>';
+        } else {
+          day.confirmed.forEach(function(it) {
+            const tDisp = it.time + (it.endTime ? (' – ' + it.endTime) : '');
+            h += '<div class="card" style="padding:11px 12px;">';
+            h += '<div class="card-head" style="margin-bottom:6px;">';
+            h += '<div>';
+            h += '<div style="font-size:12px;font-weight:900;color:var(--primary);margin-bottom:2px;">🕒 ' + esc(tDisp) + '</div>';
+            h += '<div class="card-name" style="font-size:14.5px;">' + esc(it.name) + (it.isNewOrUnmatched ? ' <span class="badge b-blue" style="font-size:9.5px;">جديد</span>' : '') + '</div>';
+            if (it.phone) h += '<div class="card-meta" style="direction:ltr;text-align:right;"><a href="tel:' + escAttr(it.phone) + '" style="color:var(--muted);text-decoration:none;font-weight:700;">📞 ' + esc(it.phone) + '</a></div>';
+            h += '</div>';
+            h += '<span class="badge ' + (it.is30 ? 'b-red' : 'b-green') + '">' + (it.is30 ? '🔴 30 د (تركيب/فك)' : '🟢 15 د (متابعة)') + '</span>';
+            h += '</div>';
+
+            if (it.waConfirmUrl || it.patientRow) {
+              h += '<div class="actions-row" style="margin-top:4px;">';
+              if (it.waConfirmUrl) h += '<a class="btn btn-wa btn-xs" href="' + escAttr(it.waConfirmUrl) + '" target="_blank">📲 تأكيد واتساب</a>';
+              if (it.patientRow) h += '<button class="btn btn-outline btn-xs" style="color:var(--red);border-color:var(--red);" onclick="openDeskApologyModal(' + it.patientRow + ',\'' + escJs(it.name) + '\',\'' + escJs(day.dateStr) + '\', true)">🚫 اعتذر / إلغاء</button>';
+              h += '</div>';
+            }
+            h += '</div>';
+          });
+        }
+
+        // القسم 2: مين لسه ما حجزش (مع الموبايل وزر تذكير واتساب + زر اعتذار)
+        h += '<div class="section-title">';
+        h += '<span>⏳ مين لسه ما حجزش (' + day.pending.length + ')</span>';
+        if (day.pending.length) {
+          h += '<button class="btn btn-outline btn-xs" onclick="copyText(\'' + escJs(day.pendingCopyText || '') + '\')">📋 نسخ القائمة</button>';
+        }
+        h += '</div>';
+
+        if (!day.pending.length) {
+          h += '<div class="empty-box">🎉 كل الحالات المستحقة لليوم ده حجزت بالفعل!</div>';
+        } else {
+          day.pending.forEach(function(pt) {
+            h += '<div class="card" style="padding:11px 12px;' + (pt.isOverdue ? 'border-color:var(--amber);' : '') + '">';
+            h += '<div class="card-head" style="margin-bottom:6px;">';
+            h += '<div>';
+            h += '<div class="card-name" style="font-size:14.5px;">' + esc(pt.name) + (pt.hasActiveCard ? ' <span class="badge b-green" style="font-size:9.5px;">📲 كارت</span>' : '') + '</div>';
+            h += '<div class="card-meta">';
+            if (pt.phone) h += '<a href="tel:' + escAttr(pt.phone) + '" style="color:var(--muted);text-decoration:none;font-weight:700;">📞 ' + esc(pt.phone) + '</a>';
+            else h += 'بدون رقم مسجل';
+            if (pt.isOverdue) h += ' • <span style="color:var(--red);font-weight:800;">متأخر ' + pt.daysLate + ' يوم</span>';
+            h += '</div></div>';
+            h += '<span class="badge ' + (pt.is30 ? 'b-red' : 'b-green') + '">' + (pt.is30 ? '🔴 30 د' : '🟢 15 د') + '</span>';
+            h += '</div>';
+
+            h += '<div class="actions-row" style="margin-top:4px;">';
+            if (pt.waReminderUrl) h += '<a class="btn btn-wa btn-xs" href="' + escAttr(pt.waReminderUrl) + '" target="_blank">📲 تذكير واتساب</a>';
+            h += '<button class="btn btn-outline btn-xs" style="color:var(--red);border-color:var(--red);" onclick="openDeskApologyModal(' + pt.row + ',\'' + escJs(pt.name) + '\',\'' + escJs(day.dateStr) + '\', false)">🚫 اعتذر (تأجيل للقادمة)</button>';
+            h += '</div></div>';
+          });
+        }
+      }
+
+      h += '</main>';
+      shell.innerHTML = h;
+    }
+
+    function openDeskApologyModal(patientRow, patientName, dateStr, isBooked) {
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🚫 تسجيل اعتذار: ' + esc(patientName) + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="sub-box" style="font-size:12px;line-height:1.6;">سيتم ترحيل متابعة المريض تلقائياً لأقرب يوم عيادة قادم وإخفاؤه من قائمة يوم <b>' + esc(dateStr) + '</b> فوراً' + (isBooked ? '، مع إلغاء حجزه وفتح خانته على الجدول.' : '.') + '</div>';
+      h += '<div class="field"><label>سبب الاعتذار</label>';
+      h += '<div class="chips-wrap" style="margin-bottom:6px;">';
+      ['ظروف شخصية', 'مريض / تعبان', 'امتحانات', 'مسافر', 'طلب تأجيل'].forEach(function(rs) {
+        h += '<button class="chip" onclick="document.getElementById(\'deskApReason\').value=\'' + rs + '\'">' + rs + '</button>';
+      });
+      h += '</div>';
+      h += '<input id="deskApReason" class="input" value="ظروف شخصية" placeholder="اكتب السبب..." /></div>';
+      if (isBooked) {
+        h += '<label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;margin-bottom:12px;cursor:pointer;"><input id="deskApCancelBooked" type="checkbox" checked /><span>إلغاء الحجز الحالي من جدول الدكتور وفتح الساعة فوراً</span></label>';
+      }
+      h += '<button class="btn btn-red btn-full" onclick="submitDeskApologyAction(' + patientRow + ',\'' + escJs(dateStr) + '\',' + (isBooked ? 'true' : 'false') + ', this)">✅ تأكيد الاعتذار والترحيل للعيادة القادمة</button>';
+      openModal(h);
+    }
+
+    function submitDeskApologyAction(patientRow, dateStr, isBooked, btn) {
+      const rEl = document.getElementById('deskApReason');
+      const cEl = document.getElementById('deskApCancelBooked');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التحديث...'; }
+      showToast('⏳ جاري تسجيل الاعتذار وتحديث الجدول...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم تسجيل الاعتذار بنجاح');
+          openClinicDeskView_(window._deskToken, window._deskDayIdx);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '✅ تأكيد الاعتذار والترحيل للعيادة القادمة'; }
+          handleErr(err);
+        })
+        .submitDeskPatientApology({
+          token: window._deskToken,
+          patientRow: patientRow,
+          dateStr: dateStr,
+          reason: rEl ? rEl.value.trim() : 'ظروف شخصية',
+          cancelBooked: isBooked ? (cEl ? Boolean(cEl.checked) : true) : false
+        });
+    }
+
+    // =========================================================================
+    // V10.3: سجل الاعتذارات + النسخ الاحتياطي + تغيير أرقام الدخول السرية بأمان
+    // =========================================================================
+    function renderApologyLogsBanner_(list) {
+      if (!list || !list.length) return '';
+      let h = '<div class="alert-box alert-amber" style="margin-bottom:10px;">';
+      h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">';
+      h += '<span style="font-weight:900;font-size:12.5px;">🚫 اعتذارات جديدة من المرضى / الريسبشن (' + list.length + ')</span>';
+      h += '<button class="btn btn-outline btn-xs" onclick="onDismissApologyLog(\'__ALL__\', this)">مسح الكل</button>';
+      h += '</div>';
+      list.forEach(function(ap) {
+        h += '<div style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:7px 10px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;gap:6px;">';
+        h += '<div style="font-size:11.5px;line-height:1.5;"><b>' + esc(ap.name) + '</b> (' + esc((ap.clinic || '').replace(' Dental Clinic', '')) + ') • عبر: <b>' + esc(ap.source) + '</b>' + (ap.wasBooked ? ' <span class="badge b-red" style="font-size:9.5px;">أُلغي حجزه</span>' : '') + '<br><span style="color:var(--muted);">عن يوم ' + esc(ap.skipDate) + ' ← القادم ' + esc(ap.nextDate) + (ap.reason ? (' • ' + esc(ap.reason)) : '') + '</span></div>';
+        h += '<button class="btn btn-outline btn-xs" onclick="onDismissApologyLog(\'' + escJs(ap.id) + '\', this)">✕</button>';
+        h += '</div>';
+      });
+      h += '</div>';
+      return h;
+    }
+
+    function onDismissApologyLog(apId, btn) {
+      if (btn) btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(function() {
+          if (STATE.data) {
+            STATE.data.apologyLogs = (apId === '__ALL__')
+              ? []
+              : (STATE.data.apologyLogs || []).filter(function(x) { return x.id !== apId; });
+          }
+          renderTasks();
+        })
+        .withFailureHandler(handleErr)
+        .dismissApologyLogEntry(apId);
+    }
+
+    function onSetupWeeklyBackup(btn) {
+      if (btn) btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          showToast((res && res.message) ? res.message : '✅ تم التفعيل');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) { if (btn) btn.disabled = false; handleErr(err); })
+        .setupWeeklyBackupTrigger();
+    }
+
+    function onRunBackupNow(btn) {
+      const orig = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري النسخ...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          showToast((res && res.message) ? res.message : '💾 تم النسخ الاحتياطي بنجاح!');
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          handleErr(err);
+        })
+        .runSheetBackupNow();
+    }
+
+    function onProtectPatientsSheet(btn) {
+      if (btn) btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) btn.disabled = false;
+          showToast((res && res.message) ? res.message : '🛡️ تم تفعيل الحماية');
+        })
+        .withFailureHandler(function(err) { if (btn) btn.disabled = false; handleErr(err); })
+        .protectPatientsSheetSafe();
+    }
+
+    function openUpdatePinsModal() {
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🔑 تغيير أرقام الدخول السرية</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="sub-box" style="font-size:12px;line-height:1.55;">تُحفظ الأرقام الجديدة داخل <b>Script Properties</b> المشفّرة في جوجل (خارج الكود تماماً). اترك الخانة فارغة لو مش عايز تغيّرها.</div>';
+      h += '<div class="field"><label>PIN الدكتور الجديد (4–12 خانة)</label><input id="v103DocPin" class="input" type="password" inputmode="numeric" placeholder="اتركه فارغاً للإبقاء على الحالي" /></div>';
+      h += '<div class="field"><label>PIN السكرتيرة (إسراء) الجديد (4–12 خانة)</label><input id="v103SecPin" class="input" type="password" inputmode="numeric" placeholder="اتركه فارغاً للإبقاء على الحالي" /></div>';
+      h += '<button class="btn btn-primary btn-full" onclick="submitUpdatePinsSecure(this)">💾 حفظ الأرقام الجديدة بأمان</button>';
+      openModal(h);
+    }
+
+    function submitUpdatePinsSecure(btn) {
+      const dp = document.getElementById('v103DocPin').value.trim();
+      const sp = document.getElementById('v103SecPin').value.trim();
+      if (!dp && !sp) { showToast('⚠️ اكتب رقم واحد على الأقل للتغيير'); return; }
+      if (btn) btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (dp && STATE.role === 'doctor') {
+            STATE.pin = dp;
+            try {
+              const saved = JSON.parse(localStorage.getItem('ortho_app_auth') || '{}');
+              saved.pin = dp;
+              saved.role = 'doctor';
+              if (!saved.name) saved.name = STATE.userName || 'د. محمود عزمي';
+              localStorage.setItem('ortho_app_auth', JSON.stringify(saved));
+            } catch (e) {}
+          }
+          closeModal();
+          showToast((res && res.message) ? res.message : '✅ تم الحفظ');
+        })
+        .withFailureHandler(function(err) { if (btn) btn.disabled = false; handleErr(err); })
+        .updateStaffPinsSecure({ doctorPin: dp, esraaPin: sp });
+    }
+
+    // =========================================================================
+    // V10.6: محرك تبديل اللغة الواضح (عربي | English) لبوابة المرضى وكارت الـ VIP
+    // =========================================================================
+    function getVipLang_() {
+      try {
+        const s = (localStorage.getItem('ortho_site_lang') || '').trim().toLowerCase();
+        if (s === 'en' || s === 'ar') return s;
+      } catch (e) {}
+      return 'ar';
+    }
+    function vipIsEn_() { return getVipLang_() === 'en'; }
+    function vt_(ar, en) { return vipIsEn_() ? en : ar; }
+
+    function applyVipPatientDir_() {
+      const en = vipIsEn_();
+      document.documentElement.lang = en ? 'en' : 'ar';
+      document.documentElement.dir = en ? 'ltr' : 'rtl';
+    }
+
+    function renderVipLangToggleHtml_(compactLight) {
+      const en = vipIsEn_();
+      const cls = compactLight ? 'vip-lang-pill vip-lang-pill-light' : 'vip-lang-pill';
+      const inner = '<div class="' + cls + '" role="group" aria-label="Language">' +
+        '<button type="button" class="vip-lang-btn ' + (!en ? 'active' : '') + '" onclick="setVipPortalLang(\'ar\')">🌐 عربي</button>' +
+        '<button type="button" class="vip-lang-btn ' + (en ? 'active' : '') + '" onclick="setVipPortalLang(\'en\')">EN</button>' +
+        '</div>';
+      return compactLight ? inner : ('<div class="vip-lang-bar">' + inner + '</div>');
+    }
+
+    function setVipPortalLang(lang) {
+      const next = (lang === 'en') ? 'en' : 'ar';
+      try { localStorage.setItem('ortho_site_lang', next); } catch (e) {}
+      applyVipPatientDir_();
+      if (window._vipActivePatientModal === 'phoneLookup') {
+        openPatientPhoneLookupModal();
+        return;
+      }
+      if (window._vipInfo && window._vipToken) {
+        renderVipPortalView_(window._vipInfo, window._vipToken, window._vipToken === 'DEMO');
+        return;
+      }
+      if (window._vipPendingToken) {
+        openVipPatientPortal_(window._vipPendingToken);
+      }
+    }
+
+    const VIP_EN_PHRASES_ = [
+      // Hero, Tabs & Phone Gate
+      ['🔒 تأكيد هوية المريض', '🔒 Patient Privacy Verification'],
+      ['لحماية خصوصية بياناتك ومواعيدك', 'To protect your personal records & appointments'],
+      ['أدخل آخر 4 أرقام من رقم موبايلك المسجّل في العيادة (مرة واحدة فقط على جهازك):', 'Enter the last 4 digits of your registered mobile number (once on this device):'],
+      ['آخر 4 أرقام', 'last 4 digits'],
+      ['🔓 فتح الكارت', '🔓 Unlock VIP Card'],
+      ['👑 BLACK VIP • أولوية طوارئ 24 ساعة', '👑 BLACK VIP • 24h Priority Emergency Care'],
+      ['أهلاً يا ', 'Welcome, '],
+      ['الرئيسية', 'Home'],
+      ['جلستي', 'My Visit'],
+      ['مكافآتي', 'Rewards'],
+      ['المساعدة', 'Help'],
+      ['→ رجوع', '← Back'],
+      ['ثبّت كارتك على شاشة الموبايل 📲', 'Install Your VIP Card on Home Screen 📲'],
+      ['افتحه بضغطة زي التطبيق في أي وقت', 'Open like an app in 1 tap anytime'],
+      ['تثبيت', 'Install'],
+      // Phone Lookup & One-Time Profile & V10 Booking Modals
+      ['اكتب رقم الموبايل المسجّل بيه في عيادة د. محمود عزمي عشان تفتح كارت المتابعة الخاص بيك وتحجز أو تعدّل ميعادك مباشرة.', 'Enter your registered mobile number at Dr. Mahmoud Azmy clinics to open your personal VIP card and book or reschedule directly.'],
+      ['📱 رقم الموبايل (واتساب)', '📱 Mobile Number (WhatsApp)'],
+      ['📱 رقم الموبايل', '📱 Mobile Number'],
+      ['🔓 افتح كارت المتابعة', '🔓 Open My VIP Card'],
+      ['✨ مريض جديد لأول مرة؟ احجز كشفك من هنا ←', '✨ New Patient? Book First Consultation →'],
+      ['👨‍👩‍👧 اختار ملف المتابعة', '👨‍👩‍👧 Select Patient Profile'],
+      ['لقينا أكتر من مريض مسجل بنفس رقم الموبايل ده — اختار اسمك لفتح كارت المتابعة الخاص بك:', 'Multiple patient profiles share this mobile number — select yours to open your VIP Card:'],
+      ['افتح ←', 'Open →'],
+      ['✍️ استكمال بياناتك (مرة واحدة فقط)', '✍️ Complete Your Profile (One-Time Only)'],
+      ['هتسجّل البيانات الناقصة دي مرة واحدة بس في ملفك عشان تأكيد مواعيدك يوصلك مظبوط، وبعد كده هتحجز بضغطة واحدة من غير ما تكتب حاجة تاني 🦷✨', 'Fill in your missing details just once so confirmations reach you accurately — after that, you can book in 1 tap with zero re-typing 🦷✨'],
+      ['👤 الاسم بالكامل', '👤 Full Name'],
+      ['📧 البريد الإلكتروني (لاستلام تأكيد الميعاد)', '📧 Email Address (for booking confirmations)'],
+      ['معنديش إيميل — تخطي (لا تسألني مرة أخرى)', "I don't have an email — Skip (don't ask again)"],
+      ['✅ حفظ البيانات والمتابعة للحجز ←', '✅ Save Details & Continue to Booking →'],
+      ['📅 حجز ميعادك القادم', '📅 Book Your Next Visit'],
+      ['📅 حجز الميعاد القادم', '📅 Book Next Appointment'],
+      ['🔄 تعديل ميعاد الجلسة', '🔄 Reschedule Appointment'],
+      ['🔄 تعديل الميعاد', '🔄 Reschedule'],
+      ['⏳ جاري جلب المواعيد المتاحة لعيادتك...', '⏳ Loading available slots for your clinic...'],
+      ['🏥 العيادة:', '🏥 Clinic:'],
+      ['⏱️ نوع الجلسة المحدد من د. محمود:', '⏱️ Visit Type (Set by Dr. Mahmoud):'],
+      ['📆 المواعيد المتاحة تبدأ من:', '📆 Available slots start from:'],
+      ['(دورة المتابعة 28 يوم)', '(28-day follow-up cycle)'],
+      ['🚨 استثناء حجز مبكر/طوارئ مفعّل لمرة واحدة من د. محمود', '🚨 One-time emergency/early booking exception approved by Dr. Mahmoud'],
+      ['1️⃣ اختار اليوم المتاح', '1️⃣ Choose an Available Day'],
+      ['2️⃣ اختار الساعة المناسبة', '2️⃣ Pick a Time Slot'],
+      ['🕒 ساعات العيادة:', '🕒 Clinic Hours:'],
+      ['🔔 نبّهني فوراً لو خانة فضيت في اليوم ده', '🔔 Notify Me If a Slot Opens on This Day'],
+      ['🚫 اعتذار عن الميعاد', '🚫 Apologize / Defer Appointment'],
+      ['سبب الاعتذار (اختياري)', 'Reason (Optional)'],
+      ['✅ تأكيد الاعتذار والترحيل للعيادة القادمة', '✅ Confirm & Defer to Next Clinic Day'],
+      ['📸 إرسال صورة تحويل إنستاباي لفتح الحجز', '📸 Upload InstaPay Receipt to Unlock Booking'],
+      ['📸 إرسال صورة تحويل إنستاباي', '📸 Upload InstaPay Receipt'],
+      ['المبلغ المحوّل (ج.م)', 'Amount Transferred (EGP)'],
+      ['صورة إيصال التحويل (Screenshot)', 'Transfer Receipt Screenshot'],
+      ['ملاحظة (اختياري)', 'Note (Optional)'],
+      ['📤 إرسال الإيصال لفتح الحجز', '📤 Submit Receipt to Unlock Booking'],
+      // Appointment Card & Payment Gate
+      ['✅ ميعادك المؤكد القادم', '✅ Confirmed Next Appointment'],
+      ['📅 ميعادك المستهدف القادم', '📅 Target Next Appointment'],
+      ['😁 ميعاد متابعة المثبّت (كل 3 شهور)', '😁 Retainer Checkup (Every 3 Months)'],
+      ['🚨 جلسة طوارئ استثنائية', '🚨 Emergency Visit Exception'],
+      ['🔴 جلسة تركيب / فك تقويم (30 دقيقة)', '🔴 Bonding / Debond Session (30 min)'],
+      ['🟢 متابعة تقويم (15 دقيقة)', '🟢 Ortho Follow-up (15 min)'],
+      ['😁 متابعة المثبّت (15 دقيقة)', '😁 Retainer Checkup (15 min)'],
+      ['🔒 يُرجى تسوية المستحق قبل حجز الميعاد', '🔒 Please Settle Balance Before Booking'],
+      ['المبلغ المطلوب:', 'Amount Due:'],
+      ['دفعة معلّقة من الجلسة السابقة', 'Pending payment from previous visit'],
+      ['قسط متابعة مستحق قبل تأكيد الموعد القادم', 'Due installment required before booking'],
+      ['📋 نسخ', '📋 Copy'],
+      ['📅 احجز ميعادك الآن', '📅 Book Your Visit Now'],
+      ['📅 احجز الآن', '📅 Book Now'],
+      ['🚫 اعتذار', '🚫 Apologize'],
+      ['📅 أضف للتقويم', '📅 Add to Calendar'],
+      ['📍 اللوكيشن', '📍 Location'],
+      ['تواصل واتساب ←', 'WhatsApp Clinic →'],
+      ['🚫 لن أتمكن من الحضور هذه المرة (تأجيل للعيادة القادمة)', "🚫 Can't Attend This Cycle (Defer to Next Clinic Day)"],
+      ['اختار وأكّد أقرب ميعاد مناسب لحضرتك بضغطة واحدة.', 'Pick and confirm your nearest suitable appointment in 1 tap.'],
+      ['التعديل الذاتي متاح قبل الموعد بـ 24 ساعة على الأقل — تواصل مع العيادة للتعديل العاجل.', 'Self-rescheduling is available at least 24h before your visit — please contact the clinic for urgent changes.'],
+      ['تم استخدام الحد الأقصى للتعديل الذاتي (مرتين لهذه الجلسة) — تواصل مع العيادة لأي تغيير إضافي.', 'Maximum self-reschedules reached (2 per cycle) — please contact the clinic for further changes.'],
+      // VIP Cards (Home / Visit / Rewards / Help)
+      ['😁 متابعة التقويم الشفاف', '😁 Clear Aligners Tracker'],
+      ['🦷 رحلة ابتسامتك', '🦷 Your Smile Journey'],
+      ['✅ التزمت بالمطاط النهارده (+1 🔥)', '✅ Wore My Elastics Today (+1 🔥)'],
+      ['💳 الأقساط والدفع السريع', '💳 Installments & Quick Pay'],
+      ['المدفوع', 'Paid'],
+      ['المتبقي', 'Remaining'],
+      ['📋 نسخ InstaPay', '📋 Copy InstaPay'],
+      ['📲 إرسال الإيصال', '📲 Send Receipt'],
+      ['⚡ تفعيل خصم السداد المقدّم على واتساب', '⚡ Activate Prepayment Offer on WhatsApp'],
+      ['📲 تواصل واتساب مباشر مع العيادة', '📲 Direct Clinic WhatsApp'],
+      ['⚡ تأكيد سريع قبل جلستك', '⚡ Quick Pre-Visit Check-in'],
+      ['5 ثواني', '5 sec'],
+      ['✅ جاي في ميعادي', '✅ Confirming My Visit'],
+      ['🔄 محتاج أنقله', '🔄 Need to Reschedule'],
+      ['⚡ إرسال التأكيد الآن', '⚡ Send Check-in Now'],
+      ['😁 فحص قوالب الألاينر عن بُعد', '😁 Remote Aligner Tray Check-in'],
+      ['🚀 إرسال الفحص الآن', '🚀 Submit Check-in'],
+      ['🎨 لون التقويم لجلستك الجاية', '🎨 Choose Braces Color for Next Visit'],
+      ['✅ اختيارك الحالي:', '✅ Current Selection:'],
+      ['💾 احفظ لوني للجلسة', '💾 Save My Color'],
+      ['🛒 مستلزمات العناية بالتقويم', '🛒 Orthodontic Care Kit'],
+      ['استلام بالعيادة', 'Clinic Pickup'],
+      ['✅ طلبك المسجّل للاستلام بالعيادة:', '✅ Your Active Pickup Order:'],
+      ['اختر المستلزمات المطلوبة للاستلام في العيادة خلال جلستك:', 'Select items to pick up during your next clinic visit:'],
+      ['🛒 تأكيد الطلب للاستلام بالعيادة', '🛒 Confirm Pickup Order'],
+      ['✨ تطور ابتسامتك', '✨ Your Smile Progress'],
+      ['🎬 اصنع فيديو رحلتك (6 ثواني للـ Stories)', '🎬 Create Smile Journey Video (6s Story)'],
+      ['🎬 فيديو رحلتك', '🎬 Journey Video'],
+      ['لا توجد تجهيزات مطلوبة لجلستك حالياً ✨', 'No visit preparations needed right now ✨'],
+      ['👑 تحدي الالتزام — خصم نص قسط', '👑 Consistency Challenge — 50% Off Installment'],
+      ['🎁 دعوة VIP حصرية لأصحابك', '🎁 Exclusive VIP Invite for Friends'],
+      ['🎁 دعوة صديق VIP — المثبّت هدية', '🎁 Invite a Friend — Free Retainer Gift'],
+      ['🎁 دعوة صديق VIP', '🎁 Invite a Friend (VIP)'],
+      ['📲 ابعت الدعوة على واتساب', '📲 Share Invite on WhatsApp'],
+      ['📲 ابعت دعوة الـ 15% على واتساب', '📲 Share 15% Off Invite on WhatsApp'],
+      ['✨ شارك إنجاز رحلتك', '✨ Share Your Milestone'],
+      ['كارت Stories أنيق بدون صور أسنان', 'Clean Stories card without dental photos'],
+      ['صمّم الكارت', 'Create Card'],
+      ['📸 إرفاق صورة', '📸 Attach Photo'],
+      ['🚨 إرسال البلاغ الآن', '🚨 Send Emergency Report'],
+      ['💬 اسأل العيادة', '💬 Ask the Clinic'],
+      ['رد فوري', 'Instant Reply'],
+      ['✨ إجابة فورية', '✨ Instant Answer'],
+      ['📩 ابعت لدكتور محمود', '📩 Message Dr. Mahmoud'],
+      ['📚 أدلة العناية بالتقويم الشفاف', '📚 Clear Aligners Care Guides'],
+      ['📚 أدلة العناية بالتقويم', '📚 Orthodontic Care Guides'],
+      ['🦷 تعليمات الأكل والعناية', '🦷 Braces Food & Care Guide'],
+      ['😁 تعليمات الألاينر الذهبية', '😁 Golden Aligner Guide'],
+      ['😁 دليل المثبّت', '😁 Retainer Guide'],
+      ['✨ دليل المثبّت', '✨ Retainer Guide'],
+      ['⭐ قيّم تجربتك مع Dr.Mahmoud Azmy', '⭐ Rate Your Visit with Dr.Mahmoud Azmy'],
+      ['طوارئ ومساعدة', 'Emergency & Help'],
+      ['واتساب العيادة', 'Clinic WhatsApp'],
+      ['تواصل مباشر وسريع', 'Fast direct chat'],
+      ['أدلة العناية', 'Care Guides'],
+      ['تعليمات الأكل والمثبّت', 'Braces & Retainer tips'],
+      ['📲 تثبيت كارتك على شاشة الموبايل', '📲 Install VIP Card on Home Screen'],
+      ['فهمت — تمام 👍', 'Got it 👍'],
+      ['🔥 النهارده', '🔥 Today'],
+      ['⏰ بكرة', '⏰ Tomorrow'],
+      ['حان الموعد', 'Due Now'],
+      ['• متاح من:', '• Available from:'],
+      ['دقيقة', 'min'],
+      ['ج.م', 'EGP'],
+      ['(مكتمل)', '(Full)'],
+      ['الأحد ', 'Sun '], ['الاثنين ', 'Mon '], ['الثلاثاء ', 'Tue '],
+      ['الأربعاء ', 'Wed '], ['الخميس ', 'Thu '], ['الجمعة ', 'Fri '], ['السبت ', 'Sat '],
+      [' ص', ' AM'], [' م', ' PM']
+    ];
+
+    function vipTranslateStrEn_(str) {
+      let out = String(str || '');
+      if (!out || !/[\u0600-\u06FF]/.test(out)) return out;
+      out = out.replace(/بعد\s+(\d+)\s+يوم/g, 'In $1 days');
+      out = out.replace(/الشهر\s+(\d+)/g, 'Month $1');
+      out = out.replace(/القالب\s+(\d+)\s*\/\s*(\d+)/g, 'Tray $1 / $2');
+      out = out.replace(/(\d+)\s+لون متاح/g, '$1 colors');
+      out = out.replace(/(\d+)\s+صورة/g, '$1 photos');
+      out = out.replace(/(\d+)%\s*مدفوع/g, '$1% Paid');
+      for (let i = 0; i < VIP_EN_PHRASES_.length; i++) {
+        const pair = VIP_EN_PHRASES_[i];
+        if (out.indexOf(pair[0]) !== -1) {
+          out = out.split(pair[0]).join(pair[1]);
+        }
+      }
+      return out;
+    }
+
+    function vipTranslateSubtreeToEn_(rootEl) {
+      if (!rootEl) return;
+      try {
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
+        let node;
+        while ((node = walker.nextNode())) {
+          const pTag = node.parentNode && node.parentNode.tagName;
+          if (pTag === 'SCRIPT' || pTag === 'STYLE') continue;
+          if (node.parentNode && node.parentNode.classList && node.parentNode.classList.contains('vip-lang-btn')) continue;
+          const v = node.nodeValue;
+          if (v && /[\u0600-\u06FF]/.test(v)) {
+            const nv = vipTranslateStrEn_(v);
+            if (nv !== v) node.nodeValue = nv;
+          }
+        }
+        rootEl.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(inp) {
+          const ph = inp.getAttribute('placeholder');
+          if (ph && /[\u0600-\u06FF]/.test(ph)) {
+            inp.setAttribute('placeholder', vipTranslateStrEn_(ph));
+          }
+        });
+      } catch (e) {}
+    }
+
     function renderDuplicateAlertBanner_(dups) {
       if (!dups || !dups.length) return '';
       let h = '<div class="alert-box alert-red">';
@@ -5432,6 +6684,7 @@
         }
         if (em.patientRow) {
           h += '<button class="btn btn-primary btn-xs" onclick="openSmartBookingModal(' + em.patientRow + ', false, \'\')">📅 حجز طوارئ</button>';
+          h += '<button class="btn btn-amber btn-xs" onclick="openBookingRulesModal(' + em.patientRow + ', \'emergency\')">🚨 فتح حجز بالكارت</button>';
         }
         h += '<button class="btn btn-green btn-xs" onclick="onResolveEmergency(\'' + escJs(em.id) + '\')">✅ تم التعامل</button>';
         h += '</div></div>';
@@ -6279,7 +7532,9 @@
       const cfg = getActiveVipDesign_(info && info.vipDesign);
       const shell = document.getElementById('patientPortalShell');
       shell.className = 'vip-theme-' + cfg.theme + ' vip-finish-' + cfg.finish;
+      applyVipPatientDir_();
       let h = '<div class="vip-hero-lux vip-hero-clean">';
+      h += renderVipLangToggleHtml_(false);
       h += '<div class="vip-logo-frame">';
       if (cfg.logoMode === 'emblem') {
         h += '<div class="vip-emblem-row"><img src="logo-emblem.png" alt="Dr.Mahmoud Azmy" /><span class="vip-emblem-name">Dr.Mahmoud Azmy</span></div>';
@@ -6307,6 +7562,7 @@
       h += '<div class="vip-footer-brand">Dr.Mahmoud Azmy • Orthodontics VIP Pass</div>';
       h += '</div>';
       shell.innerHTML = h;
+      if (vipIsEn_()) vipTranslateSubtreeToEn_(shell);
       const inp = document.getElementById('vipPhone4Input');
       if (inp) {
         inp.focus();
@@ -6518,18 +7774,75 @@
       } else {
         homeCoreHtml += '<div style="font-size:12.5px;color:var(--vip-muted);font-weight:700;">اختار وأكّد أقرب ميعاد مناسب لحضرتك بضغطة واحدة.</div>';
       }
-      const needsBookBtn = Boolean(!info.isBooked && info.bookingUrl);
-      homeCoreHtml += '<div class="actions-row" style="margin-top:12px;">';
-      if (needsBookBtn) {
-        homeCoreHtml += '<a class="btn vip-btn-primary" href="' + escAttr(info.bookingUrl) + '" target="_blank">📅 احجز الآن</a>';
+      const v10b = (!isPublicDemo && info.v10Booking) ? info.v10Booking : null;
+      if (v10b && v10b.sessionLabel && !v10b.isFinished) {
+        homeCoreHtml += '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;">';
+        homeCoreHtml += '<span class="vip-pill-accent" style="font-size:11px;">' + esc(v10b.sessionLabel) + '</span>';
+        if (!info.isBooked && v10b.earliestAllowedArabic && !v10b.earlyOverride) {
+          homeCoreHtml += '<span style="font-size:11px;color:var(--vip-muted);font-weight:700;">• متاح من: ' + esc(v10b.earliestAllowedArabic) + '</span>';
+        }
+        homeCoreHtml += '</div>';
       }
-      if (info.nextDate) {
-        homeCoreHtml += '<button class="btn ' + (needsBookBtn ? 'vip-btn-outline' : 'vip-btn-primary') + '" onclick="downloadVipAppointmentIcs()">📅 أضف للتقويم</button>';
+
+      if (v10b && v10b.paymentBlocked) {
+        homeCoreHtml += '<div style="margin-top:11px;background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.35);border-radius:12px;padding:11px;">';
+        homeCoreHtml += '<div style="font-size:12.5px;font-weight:900;color:#dc2626;margin-bottom:4px;">🔒 يُرجى تسوية المستحق قبل حجز الميعاد</div>';
+        homeCoreHtml += '<div style="font-size:11.5px;color:var(--vip-text);line-height:1.55;">';
+        if (v10b.paymentAmount > 0) homeCoreHtml += 'المبلغ المطلوب: <b>' + v10b.paymentAmount.toLocaleString() + ' ج.م</b>';
+        if (v10b.paymentReason) homeCoreHtml += (v10b.paymentAmount > 0 ? ' • ' : '') + esc(v10b.paymentReason);
+        homeCoreHtml += '</div>';
+        if (v10b.instaPayHandle) {
+          homeCoreHtml += '<div style="margin-top:7px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,0.55);padding:7px 9px;border-radius:9px;border:1px solid var(--vip-card-border);">';
+          homeCoreHtml += '<span style="font-size:11.5px;font-weight:800;direction:ltr;color:#111;">InstaPay: ' + esc(v10b.instaPayHandle) + '</span>';
+          homeCoreHtml += '<button class="btn vip-btn-outline btn-xs" onclick="copyText(\'' + escJs(v10b.instaPayHandle) + '\')">📋 نسخ</button>';
+          homeCoreHtml += '</div>';
+        }
+        if (v10b.pendingProof) {
+          homeCoreHtml += '<div style="margin-top:8px;font-size:11.5px;font-weight:800;color:#0f766e;background:rgba(15,118,110,0.1);padding:7px 9px;border-radius:9px;">⏳ تم إرسال صورة التحويل (' + esc(v10b.pendingProof.dateDisplay) + ') — جاري المراجعة وفتح الحجز قريباً ✨</div>';
+        } else {
+          if (v10b.rejectedProofNote) {
+            homeCoreHtml += '<div style="margin-top:6px;font-size:11px;color:#b91c1c;font-weight:700;">⚠️ ملاحظة سابقة: ' + esc(v10b.rejectedProofNote) + '</div>';
+          }
+          homeCoreHtml += '<button class="btn vip-btn-primary btn-full" style="margin-top:8px;" onclick="openVipPaymentProofModal()">📸 إرسال صورة تحويل إنستاباي لفتح الحجز</button>';
+        }
+        homeCoreHtml += '</div>';
+      } else {
+        const needsBookBtn = Boolean(!info.isBooked && (v10b ? v10b.canBookSelf : info.bookingUrl));
+        homeCoreHtml += '<div class="actions-row" style="margin-top:12px;">';
+        if (needsBookBtn) {
+          if (v10b) {
+            homeCoreHtml += '<button class="btn vip-btn-primary" onclick="openVipSelfBookingModal(false)">📅 احجز ميعادك الآن</button>';
+          } else {
+            homeCoreHtml += '<a class="btn vip-btn-primary" href="' + escAttr(info.bookingUrl) + '" target="_blank">📅 احجز الآن</a>';
+          }
+        }
+        if (info.isBooked && v10b) {
+          if (v10b.canReschedule) {
+            homeCoreHtml += '<button class="btn vip-btn-primary" onclick="openVipSelfBookingModal(true)">🔄 تعديل الميعاد</button>';
+          }
+          if (v10b.canApologize) {
+            homeCoreHtml += '<button class="btn vip-btn-outline" style="color:#dc2626;border-color:rgba(220,38,38,0.4);" onclick="openVipSelfApologyModal()">🚫 اعتذار</button>';
+          }
+        }
+        if (info.nextDate) {
+          homeCoreHtml += '<button class="btn ' + (needsBookBtn ? 'vip-btn-outline' : 'vip-btn-primary') + '" onclick="downloadVipAppointmentIcs()">📅 أضف للتقويم</button>';
+        }
+        if (info.mapsUrl) {
+          homeCoreHtml += '<a class="btn vip-btn-outline" href="' + escAttr(info.mapsUrl) + '" target="_blank">📍 اللوكيشن</a>';
+        }
+        homeCoreHtml += '</div>';
+        if (info.isBooked && v10b && !v10b.canReschedule && v10b.rescheduleLockedReason) {
+          homeCoreHtml += '<div style="margin-top:7px;font-size:11px;color:var(--vip-muted);line-height:1.5;">ℹ️ ' + esc(v10b.rescheduleLockedReason);
+          if (info.clinicSecWa) {
+            homeCoreHtml += ' <a href="https://wa.me/' + escAttr(info.clinicSecWa) + '?text=' + encodeURIComponent('أهلاً، أرغب في الاستفسار عن تعديل أو إلغاء ميعادي (' + (info.nextDateArabic || '') + ') — ' + (info.name || '')) + '" target="_blank" style="color:var(--vip-accent-txt);font-weight:800;text-decoration:underline;">تواصل واتساب ←</a>';
+          }
+          homeCoreHtml += '</div>';
+        }
+        if (!info.isBooked && v10b && v10b.canApologize && !v10b.earlyOverride) {
+          homeCoreHtml += '<div style="margin-top:8px;"><button class="btn vip-btn-outline btn-xs" onclick="openVipSelfApologyModal()">🚫 لن أتمكن من الحضور هذه المرة (تأجيل للعيادة القادمة)</button></div>';
+        }
       }
-      if (info.mapsUrl) {
-        homeCoreHtml += '<a class="btn vip-btn-outline" href="' + escAttr(info.mapsUrl) + '" target="_blank">📍 اللوكيشن</a>';
-      }
-      homeCoreHtml += '</div></div>';
+      homeCoreHtml += '</div>';
 
       if (info.alignerPlan) {
         const ap = info.alignerPlan;
@@ -7072,7 +8385,9 @@
       }
 
       // الهيرو الفاخر (ثابت وأنيق في كل الأنظمة)
+      applyVipPatientDir_();
       h += '<div class="vip-hero-lux vip-hero-clean">';
+      h += renderVipLangToggleHtml_(false);
       h += '<div class="vip-logo-frame">';
       if (cfg.logoMode === 'emblem') {
         h += '<div class="vip-emblem-row"><img src="logo-emblem.png" alt="Dr.Mahmoud Azmy" /><span class="vip-emblem-name">Dr.Mahmoud Azmy</span></div>';
@@ -7155,6 +8470,7 @@
       }
 
       shell.innerHTML = h;
+      if (vipIsEn_()) vipTranslateSubtreeToEn_(shell);
       setTimeout(function() { initVipLuxuryMotion_(info, token, isPreviewMode); }, 80);
     }
 
@@ -11538,10 +12854,16 @@
       if (el) el.classList.toggle('open');
     }
     function openModal(html) {
-      document.getElementById('modalBody').innerHTML = html;
+      const mb = document.getElementById('modalBody');
+      mb.innerHTML = html;
+      const inPatientView = !document.getElementById('patientPortalShell').classList.contains('hidden') || Boolean(window._vipActivePatientModal);
+      if (inPatientView && typeof vipIsEn_ === 'function' && vipIsEn_()) {
+        vipTranslateSubtreeToEn_(mb);
+      }
       document.getElementById('modalBackdrop').classList.add('open');
     }
     function closeModal() {
+      window._vipActivePatientModal = '';
       document.getElementById('modalBackdrop').classList.remove('open');
     }
     function handleErr(err) {
