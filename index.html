@@ -1597,14 +1597,66 @@
     .a2hs-banner {
       background: var(--vip-card);
       border: 1px solid var(--vip-card-border);
-      border-radius: 16px;
-      padding: 11px 13px;
+      border-radius: 15px;
+      padding: 10px 12px;
       margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 9px;
       box-shadow: var(--vip-shadow);
+    }
+    .vip-install-footer-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin: 10px auto 0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--vip-card-border);
+      background: transparent;
+      color: var(--vip-accent-txt);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ios-step-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .ios-step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ios-bounce-arrow {
+      text-align: center;
+      font-size: 20px;
+      margin: 6px 0 2px;
+      animation: vipBounceDown 1.15s ease-in-out infinite;
+    }
+    @keyframes vipBounceDown {
+      0%, 100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(6px); opacity: 1; }
     }
     .qr-card-stage {
       background: #ffffff;
@@ -6348,6 +6400,26 @@
       ['المساعدة', 'Help'],
       ['→ رجوع', '← Back'],
       ['ثبّت كارتك على شاشة الموبايل 📲', 'Install Your VIP Card on Home Screen 📲'],
+      ['ثبّت كارتك على الموبايل', 'Add Card to Home Screen'],
+      ['افتحه في المتصفح للتثبيت بضغطة', 'Open in browser for 1-tap install'],
+      ['افتح المتصفح', 'Open Browser'],
+      ['📲 تثبيت الكارت على الشاشة الرئيسية', '📲 Add Card to Home Screen'],
+      ['📲 تثبيت كارتك على الشاشة الرئيسية', '📲 Add Card to Home Screen'],
+      ['اضغط علامة المشاركة (⬆️) أو قائمة (≡) ← مشاركة أسفل الشاشة', 'Tap Share (⬆️) or Menu (≡) → Share at the bottom'],
+      ['اضغط علامة ', 'Tap '],
+      ['المشاركة (⬆️)', 'Share (⬆️)'],
+      [' أو قائمة ', ' or Menu '],
+      ['(≡) ← مشاركة', '(≡) → Share'],
+      [' أسفل الشاشة', ' at the bottom'],
+      ['اختار ', 'Choose '],
+      ['إضافة إلى الشاشة الرئيسية', 'Add to Home Screen'],
+      [' ثم ', ' then '],
+      ['إضافة', 'Add'],
+      ['اضغط الثلاث نقط ', 'Tap the 3 dots '],
+      [' بالأعلى في المتصفح', ' at the top right'],
+      ['تثبيت التطبيق', 'Install app'],
+      [' أو ', ' or '],
+      ['تمام 👍', 'Got it 👍'],
       ['افتحه بضغطة زي التطبيق في أي وقت', 'Open like an app in 1 tap anytime'],
       ['تثبيت', 'Install'],
 
@@ -8166,17 +8238,8 @@
       // A) محتوى الرئيسية الأساسي (الميعاد + الرحلة + المطاط + الأقساط)
       let homeCoreHtml = '';
       const isStandaloneApp = Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || Boolean(window.navigator.standalone);
-      if (!isStandaloneApp && !isPublicDemo && !localStorage.getItem('vip_a2hs_dismissed')) {
-        homeCoreHtml += '<div id="vipA2hsBanner" class="a2hs-banner">';
-        homeCoreHtml += '<div style="display:flex;align-items:center;gap:9px;min-width:0;">';
-        homeCoreHtml += '<img src="logo-emblem.png" style="width:34px;height:34px;border-radius:10px;border:1px solid var(--vip-card-border);background:#0d0d0d;flex-shrink:0;" />';
-        homeCoreHtml += '<div style="min-width:0;"><div style="font-size:12px;font-weight:900;color:var(--vip-text);">ثبّت كارتك على شاشة الموبايل 📲</div>';
-        homeCoreHtml += '<div style="font-size:10.5px;color:var(--vip-muted);font-weight:700;">افتحه بضغطة زي التطبيق في أي وقت</div></div></div>';
-        homeCoreHtml += '<div style="display:flex;gap:4px;flex-shrink:0;">';
-        homeCoreHtml += '<button class="btn vip-btn-primary btn-xs" onclick="openVipA2hsGuide()">تثبيت</button>';
-        homeCoreHtml += '<button class="btn vip-btn-outline btn-xs" onclick="dismissVipA2hs()">✕</button>';
-        homeCoreHtml += '</div></div>';
-      }
+      const canShowInstall = Boolean(!isStandaloneApp && !isPublicDemo);
+      const installDismissed = Boolean(localStorage.getItem('vip_a2hs_dismissed_v14'));
 
       if (cfg.announcement) {
         homeCoreHtml += '<div class="vip-announcement">✨ ' + esc(cfg.announcement) + '</div>';
@@ -8371,6 +8434,20 @@
           homeCoreHtml += '</div>';
         }
         homeCoreHtml += '</div>';
+      }
+
+      // V10.14: شريط تثبيت ذكي وهادئ أسفل الميعاد (ضغطة واحدة لأندرويد + تحويل فوري للمتصفح عند الحاجة + خطوتين للآيفون)
+      if (canShowInstall && !installDismissed) {
+        const inAppAndroid = isAndroidInAppBrowser_();
+        homeCoreHtml += '<div id="vipA2hsBanner" class="a2hs-banner">';
+        homeCoreHtml += '<div style="display:flex;align-items:center;gap:9px;min-width:0;">';
+        homeCoreHtml += '<img src="logo-emblem.png" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--vip-card-border);background:#0d0d0d;flex-shrink:0;" />';
+        homeCoreHtml += '<div style="min-width:0;"><div style="font-size:12px;font-weight:900;color:var(--vip-text);">ثبّت كارتك على الموبايل</div>';
+        homeCoreHtml += '<div style="font-size:10.5px;color:var(--vip-muted);font-weight:700;">' + (inAppAndroid ? 'افتحه في المتصفح للتثبيت بضغطة' : 'افتحه بضغطة زي التطبيق في أي وقت') + '</div></div></div>';
+        homeCoreHtml += '<div style="display:flex;gap:5px;flex-shrink:0;">';
+        homeCoreHtml += '<button class="btn vip-btn-primary btn-xs" onclick="openVipA2hsGuide()">' + (inAppAndroid ? 'افتح المتصفح' : 'تثبيت') + '</button>';
+        homeCoreHtml += '<button class="btn vip-btn-outline btn-xs" style="padding:4px 8px;" onclick="dismissVipA2hs()">✕</button>';
+        homeCoreHtml += '</div></div>';
       }
 
       // في وضعي الشريط العلوي أو السفلي: زر واتساب أنيق بس (بدون تكرار أي تابات!)
@@ -8896,6 +8973,11 @@
         h += '<div id="vipPane_help" class="vip-tab-pane ' + (curTab !== 'help' ? 'hidden' : '') + '"><div class="vip-section-label">💬 الطوارئ، الأسئلة، وأدلة العناية</div>' + helpHtml + '</div>';
       }
 
+      if (canShowInstall) {
+        h += '<div id="vipFooterInstallWrap" style="text-align:center;' + (!installDismissed ? 'display:none;' : '') + '">';
+        h += '<button class="vip-install-footer-btn" onclick="openVipA2hsGuide()">📲 تثبيت الكارت على الشاشة الرئيسية</button>';
+        h += '</div>';
+      }
       h += '<div class="vip-footer-brand">Dr.Mahmoud Azmy • Orthodontics VIP Pass</div>';
       h += '</div>';
 
@@ -11905,6 +11987,13 @@
       e.preventDefault();
       _deferredA2hsPrompt = e;
     });
+    window.addEventListener('appinstalled', function() {
+      _deferredA2hsPrompt = null;
+      const el = document.getElementById('vipA2hsBanner');
+      if (el) el.classList.add('hidden');
+      const fw = document.getElementById('vipFooterInstallWrap');
+      if (fw) fw.style.display = 'none';
+    });
 
     // 1) احتفال الدوبامين الذهبي (Gold Confetti + Haptic)
     function burstGoldConfetti_() {
@@ -12016,37 +12105,61 @@
       }
     }
 
-    // 3) شريط تثبيت الكارت كأيقونة تطبيق على شاشة موبايل المريض (Add to Home Screen)
+    // 3) V10.14: تثبيت الكارت الذكي (تحويل فوري لـ Chrome عند الحاجة + ضغطة واحدة لأندرويد + خطوتين واضحتين للآيفون)
+    function isAndroidInAppBrowser_() {
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      if (!isAndroid) return false;
+      return /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|BytedanceWebview|; wv\)/i.test(ua);
+    }
+
+    function openInAndroidChromeNow_() {
+      const cleanUrl = window.location.href.replace(/^https?:\/\//i, '');
+      const intentUrl = 'intent://' + cleanUrl + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(window.location.href) + ';end';
+      window.location.href = intentUrl;
+    }
+
     function dismissVipA2hs() {
-      localStorage.setItem('vip_a2hs_dismissed', '1');
+      try { localStorage.setItem('vip_a2hs_dismissed_v14', '1'); } catch (e) {}
       const el = document.getElementById('vipA2hsBanner');
       if (el) el.classList.add('hidden');
+      const fw = document.getElementById('vipFooterInstallWrap');
+      if (fw) fw.style.display = 'block';
     }
 
     function openVipA2hsGuide() {
+      // 1) أندرويد في Chrome: تثبيت فوري بضغطة واحدة
       if (_deferredA2hsPrompt) {
         _deferredA2hsPrompt.prompt();
-        _deferredA2hsPrompt.userChoice.then(function() { _deferredA2hsPrompt = null; });
+        _deferredA2hsPrompt.userChoice.then(function(choice) {
+          _deferredA2hsPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            const el = document.getElementById('vipA2hsBanner');
+            if (el) el.classList.add('hidden');
+            const fw = document.getElementById('vipFooterInstallWrap');
+            if (fw) fw.style.display = 'none';
+          }
+        });
         return;
       }
-      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">📲 تثبيت كارتك على شاشة الموبايل</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
-      if (isIOS) {
-        h += '<div class="sub-box" style="font-size:13px;line-height:1.8;">';
-        h += '<b>في خطوتين بس على الآيفون (Safari):</b><br>';
-        h += '1️⃣ اضغط علامة <b>المشاركة (⬆️)</b> الموجودة أسفل الشاشة.<br>';
-        h += '2️⃣ اختار <b>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</b> ثم <b>إضافة</b>.<br>';
-        h += 'هتنزل أيقونة <b>Dr.Mahmoud Azmy</b> على موبايلك وتفتح كارتك الشخصي بضغطة واحدة ✨';
-        h += '</div>';
-      } else {
-        h += '<div class="sub-box" style="font-size:13px;line-height:1.8;">';
-        h += '<b>في خطوتين بس على أندرويد (Chrome):</b><br>';
-        h += '1️⃣ اضغط الثلاث نقط <b>(⋮)</b> في أعلى يمين المتصفح.<br>';
-        h += '2️⃣ اختار <b>«إضافة إلى الشاشة الرئيسية» (Install app / Add to Home screen)</b>.<br>';
-        h += 'هتنزل أيقونة <b>Dr.Mahmoud Azmy</b> على موبايلك وتفتح كارتك بضغطة واحدة ✨';
-        h += '</div>';
+
+      // 2) أندرويد مفتوح جوه متصفح داخلي (انستجرام/فيسبوك/ويب فيو): يودّيه على Chrome مباشرة بدون شرح!
+      if (isAndroidInAppBrowser_()) {
+        openInAndroidChromeNow_();
+        return;
       }
-      h += '<button class="btn btn-primary btn-full" onclick="closeModal()">فهمت — تمام 👍</button>';
+
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      let h = '<div class="modal-head"><div style="font-size:15px;font-weight:800;">📲 تثبيت كارتك على الشاشة الرئيسية</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      if (isIOS) {
+        h += '<div class="ios-step-card"><span class="ios-step-num">1</span><div>اضغط علامة <b>المشاركة (⬆️)</b> أو قائمة <b>(≡) ← مشاركة</b> أسفل الشاشة</div></div>';
+        h += '<div class="ios-step-card"><span class="ios-step-num">2</span><div>اختار <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b> ✨</div></div>';
+        h += '<div class="ios-bounce-arrow">⬇️</div>';
+      } else {
+        h += '<div class="ios-step-card"><span class="ios-step-num">1</span><div>اضغط الثلاث نقط <b>(⋮)</b> بالأعلى في المتصفح</div></div>';
+        h += '<div class="ios-step-card"><span class="ios-step-num">2</span><div>اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b> ✨</div></div>';
+      }
+      h += '<button class="btn btn-primary btn-full" style="margin-top:6px;" onclick="closeModal()">تمام 👍</button>';
       openModal(h);
     }
 
