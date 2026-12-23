@@ -424,7 +424,9 @@
     .bar-track { background: var(--soft); border-radius: 999px; height: 9px; overflow: hidden; border: 1px solid var(--border); }
     .bar-fill { background: var(--primary); height: 100%; border-radius: 999px; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .grid-2 > * { min-width: 0; }
+    input[type="date"], input[type="time"] { max-width: 100%; min-width: 0; }
 
     /* الزر العائم السريع FAB */
     .fab {
@@ -493,11 +495,14 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.55);
-      z-index: 50;
+      background: rgba(0,0,0,0.62);
+      z-index: 95;
       display: none;
       align-items: flex-end;
       justify-content: center;
+      padding-top: calc(env(safe-area-inset-top, 20px) + 28px);
+      overflow: hidden;
+      touch-action: none;
     }
     .modal-backdrop.open { display: flex; }
     .modal-sheet {
@@ -505,20 +510,31 @@
       color: var(--text);
       width: 100%;
       max-width: 560px;
-      max-height: 92vh;
+      max-height: 100%;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
       border-radius: 22px 22px 0 0;
-      padding: 18px 16px 28px;
+      padding: 0 16px calc(28px + env(safe-area-inset-bottom, 0px));
       border-top: 1px solid var(--border);
+      position: relative;
     }
     .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: var(--card);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin: 0 -16px 12px;
+      padding: 14px 16px 11px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
+      border-radius: 22px 22px 0 0;
     }
+    .modal-head .btn { flex-shrink: 0; min-width: 36px; min-height: 34px; }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
     .sub-box {
@@ -3018,7 +3034,8 @@
             html += '<div style="font-size:11.5px;color:var(--red-txt);font-weight:700;margin-bottom:6px;">⚠️ نفس المريض حاجز أكتر من ميعاد في نفس اليوم — اضغط «تجاهل» على الميعاد الزيادة واحذفه لوحده من تبويب المواعيد.</div>';
           }
           html += '<div class="actions-row">';
-          html += '<button class="btn btn-primary" onclick="onAddReviewAsNew(' + idx + ', this)">➕ مريض جديد</button>';
+          html += '<button class="btn btn-primary btn-sm" onclick="onAddReviewAsNew(' + idx + ', this, \'كشف جديد\')">🆕 كشف جديد</button>';
+          html += '<button class="btn btn-green btn-sm" onclick="onAddReviewAsNew(' + idx + ', this, \'نشط\')">🦷 تقويم نشط</button>';
           html += '<button class="btn btn-amber" onclick="openLinkReviewModal(' + idx + ')">🔗 ربط بقديم</button>';
           html += '<button class="btn btn-outline btn-sm" onclick="onIgnoreReview(' + r.sheetRow + ')">تجاهل</button>';
           html += '</div></div>';
@@ -3037,6 +3054,8 @@
 
       let html = '';
       html += '<button class="chip ' + (cf === 'الكل' && qf === 'all' ? 'active' : '') + '" onclick="STATE.clinicFilter=\'الكل\';STATE.quickFilter=\'all\';STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">الكل (' + d.patients.length + ')</button>';
+      const newConsCnt = (d.patients || []).filter(function(x) { return isNewConsultStatus_(x.status); }).length;
+      html += '<button class="chip ' + (qf === 'new_consult' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'new_consult\'?\'all\':\'new_consult\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">🆕 كشف جديد' + (newConsCnt ? (' (' + newConsCnt + ')') : '') + '</button>';
       html += '<button class="chip ' + (qf === 'red' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'red\'?\'all\':\'red\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">🔴 30 د</button>';
       html += '<button class="chip ' + (qf === 'pay_due' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'pay_due\'?\'all\':\'pay_due\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">💰 عليه قسط / وعد</button>';
       html += '<button class="chip ' + (qf === 'delayed' ? 'active' : '') + '" onclick="STATE.quickFilter=(STATE.quickFilter===\'delayed\'?\'all\':\'delayed\');STATE.patientsLimit=40;renderPatientChips();renderPatientsListOnly();">⏱️ متأخرين</button>';
@@ -3066,8 +3085,9 @@
         if (qf === 'pay_due' && !(p.paymentReminder && (p.paymentReminder.isDueNextVisit || p.paymentReminder.hasPendingPromise))) return false;
         if (qf === 'delayed' && !(p.status === 'نشط' && p.totalDelay >= 14)) return false;
         if (qf === 'nophone' && p.phone) return false;
+        if (qf === 'new_consult' && !isNewConsultStatus_(p.status)) return false;
         if (qf === 'frozen' && !p.isFrozen) return false;
-        if (qf === 'inactive' && (p.status === 'نشط' || p.isFrozen)) return false;
+        if (qf === 'inactive' && (p.status === 'نشط' || p.isFrozen || isNewConsultStatus_(p.status))) return false;
         if (q) {
           const hay = (p.name + ' ' + p.phone + ' ' + p.clinic).toLowerCase();
           if (hay.indexOf(q) === -1) return false;
@@ -3093,7 +3113,8 @@
           html += '<span class="badge ' + (is30 ? 'b-red' : 'b-green') + '">' + (is30 ? '🔴 30 د' : '🟢 15 د') + '</span>';
           if (p.paymentReminder && p.paymentReminder.hasPendingPromise) html += '<span class="badge b-red" style="font-size:10px;">⏳ وعد: ' + p.paymentReminder.pendingAmount.toLocaleString() + ' ج</span>';
           if (p.paymentReminder && p.paymentReminder.isDueNextVisit) html += '<span class="badge b-amber" style="font-size:10px;">💰 قسط' + (p.paymentReminder.dueAmount ? ': ' + p.paymentReminder.dueAmount.toLocaleString() + ' ج' : '') + '</span>';
-          if (p.isFrozen) html += '<span class="badge" style="background:var(--blue-bg);color:var(--blue);">❄️ مجمّد' + (p.freezeUntil ? (' حتى ' + esc(p.freezeUntil)) : '') + '</span>';
+          if (isNewConsultStatus_(p.status)) html += '<span class="badge" style="background:var(--blue-bg);color:var(--blue);">🆕 كشف جديد</span>';
+          else if (p.isFrozen) html += '<span class="badge" style="background:var(--blue-bg);color:var(--blue);">❄️ مجمّد' + (p.freezeUntil ? (' حتى ' + esc(p.freezeUntil)) : '') + '</span>';
           else if (p.status !== 'نشط') html += '<span class="badge b-gray">' + esc(p.status) + '</span>';
           else if (p.totalDelay >= 14) html += '<span class="badge b-amber">⏱️ +' + p.totalDelay + ' ي</span>';
           html += '</div></div></div>';
@@ -4521,6 +4542,16 @@
 
       let html = '<div class="modal-head"><div style="font-size:16px;font-weight:800;">👤 ' + esc(p.name) + (p.treatmentMonth ? ' <span class="badge b-green">الشهر ' + p.treatmentMonth + '</span>' : '') + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
       html += '<div class="card-meta" style="margin-bottom:10px;">🏥 ' + esc(p.clinic) + '<br>الموقف: <b>' + esc(p.followStatus || '—') + '</b> | الالتزام: <b>' + esc(p.delaySummary || '—') + '</b></div>';
+      if (isNewConsultStatus_(p.status)) {
+        html += '<div class="alert-box" style="background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue);">';
+        html += '<div style="font-weight:900;margin-bottom:4px;">🆕 حالة كشف جديد (خارج دورة الـ 28 يوم حالياً)</div>';
+        html += '<div style="font-size:11.5px;margin-bottom:8px;">مش هينزل في رسائل المتابعة الشهرية ولا مخطط الهارموني إلا لو قرر يبدأ التقويم معاك.</div>';
+        html += '<div class="actions-row" style="margin-top:0;">';
+        html += '<button class="btn btn-green btn-xs" onclick="onConvertConsultToActive(' + p.row + ', false)">✅ بدأ التقويم (نشط 28 يوم)</button>';
+        html += '<button class="btn btn-primary btn-xs" onclick="onConvertConsultToActive(' + p.row + ', true)">🔴 هيبدأ تركيب (نشط 30 د)</button>';
+        html += '<button class="btn btn-outline btn-xs" style="color:var(--red);border-color:var(--red);" onclick="onArchiveConsultPatient(' + p.row + ')">❌ لم يكمل (أرشفة)</button>';
+        html += '</div></div>';
+      }
       if (p.isFrozen) {
         html += '<div class="alert-box" style="background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue);">';
         html += '<div style="font-weight:900;margin-bottom:4px;">❄️ الحالة مجمّدة مؤقتاً' + (p.freezeUntil ? (' حتى ' + esc(p.freezeUntil)) : '') + '</div>';
@@ -4699,9 +4730,9 @@
       html += '</div></div>';
 
       html += '<div class="field"><label>📌 حالة المريض</label><div class="actions-row">';
-      ['نشط', 'مثبّت', 'منتهي'].forEach(function(st) {
-        const stMatch = (st === 'مثبّت') ? isRetainerStatus_(p.status) : (p.status === st);
-        html += '<button class="btn ' + (stMatch ? 'btn-primary' : 'btn-outline') + '" onclick="quickUpdate(' + p.row + ', {status:\'' + st + '\'})">' + st + '</button>';
+      ['كشف جديد', 'نشط', 'مثبّت', 'منتهي', 'متوقف'].forEach(function(st) {
+        const stMatch = (st === 'مثبّت') ? isRetainerStatus_(p.status) : (st === 'كشف جديد' ? isNewConsultStatus_(p.status) : (p.status === st));
+        html += '<button class="btn btn-sm ' + (stMatch ? 'btn-primary' : 'btn-outline') + '" onclick="quickUpdate(' + p.row + ', {status:\'' + st + '\'})">' + (st === 'كشف جديد' ? '🆕 كشف' : st) + '</button>';
       });
       html += '<button class="btn ' + (p.isFrozen ? 'btn-blue' : 'btn-outline') + '" onclick="openFreezePatientModal(' + p.row + ')">❄️ مجمّد</button>';
       html += '</div></div>';
@@ -4810,19 +4841,69 @@
       quickUpdate(row, { phone: val });
     }
 
-    function openAddPatientModal() {
+    function openAddPatientModal(mode) {
+      window._npMode = (mode === 'active') ? 'active' : 'consult';
+      renderAddPatientModal_();
+    }
+
+    function renderAddPatientModal_() {
+      const isConsult = (window._npMode !== 'active');
+      const curName = (document.getElementById('npName') && document.getElementById('npName').value) || '';
+      const curPhone = (document.getElementById('npPhone') && document.getElementById('npPhone').value) || '';
+      const curClinic = (document.getElementById('npClinic') && document.getElementById('npClinic').value) || '';
+
       let opts = STATE.data.clinics.map(function(c) {
-        return '<option value="' + escAttr(c.name) + '">' + esc(c.name) + '</option>';
+        return '<option value="' + escAttr(c.name) + '" ' + (curClinic === c.name ? 'selected' : '') + '>' + esc(c.name) + '</option>';
       }).join('');
 
       let html = '<div class="modal-head"><div style="font-size:16px;font-weight:800;">➕ إضافة مريض جديد</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
-      html += '<div class="field"><label>اسم المريض *</label><input id="npName" class="input" placeholder="الاسم بالكامل" /></div>';
-      html += '<div class="field"><label>رقم الموبايل (بفحص تلقائي للتكرار)</label><input id="npPhone" class="input" inputmode="tel" placeholder="01xxxxxxxxx" /></div>';
+
+      html += '<div class="field"><label>نوع الحالة</label><div class="grid-2">';
+      html += '<button class="btn btn-sm ' + (isConsult ? 'btn-primary' : 'btn-outline') + '" onclick="window._npMode=\'consult\';renderAddPatientModal_();">🆕 كشف جديد (استشارة)</button>';
+      html += '<button class="btn btn-sm ' + (!isConsult ? 'btn-primary' : 'btn-outline') + '" onclick="window._npMode=\'active\';renderAddPatientModal_();">🦷 تقويم حالي (28 يوم)</button>';
+      html += '</div></div>';
+
+      if (isConsult) {
+        html += '<div class="sub-box" style="font-size:11.5px;line-height:1.55;border-color:var(--primary);">🆕 <b>وضع الكشف الجديد:</b> بيتسجل كـ <b>«كشف جديد»</b> ومش هينزل في دورة الـ 28 يوم ولا رسائل إسراء، وتقدر تحجزله ميعاد الكشف فوراً بدون تضارب — وبعد الكشف بضغطة تحوّله لـ <b>نشط</b> لو كمّل أو <b>أرشفة</b> لو ما كمّلش.</div>';
+      }
+
+      html += '<div class="field"><label>اسم المريض *</label><input id="npName" class="input" value="' + escAttr(curName) + '" placeholder="الاسم بالكامل" /></div>';
+      html += '<div class="field"><label>رقم الموبايل (بفحص تلقائي للتكرار)</label><input id="npPhone" class="input" inputmode="tel" value="' + escAttr(curPhone) + '" placeholder="01xxxxxxxxx" /></div>';
       html += '<div class="field"><label>العيادة *</label><select id="npClinic">' + opts + '</select></div>';
-      html += '<div class="field"><label>نوع الزيارة الجاية</label><select id="npType"><option value="🟢 متابعة (15 د)">🟢 متابعة (15 د)</option><option value="🔴 نص ساعة (30 د)">🔴 نص ساعة (30 د)</option></select></div>';
-      html += '<div class="field"><label>تاريخ آخر زيارة (الافتراضي: النهارده)</label><input id="npLast" class="input" type="date" value="' + STATE.data.todayStr + '" /></div>';
-      html += '<button class="btn btn-primary btn-full" onclick="submitNewPatient(this)">💾 حفظ المريض في سجل المرضى</button>';
+
+      if (isConsult) {
+        html += '<div class="field"><label>مدة الكشف</label><select id="npType"><option value="🟢 متابعة (15 د)">🟢 ربع ساعة (15 د)</option><option value="🔴 نص ساعة (30 د)">🔴 نص ساعة (30 د)</option></select></div>';
+        html += '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" onclick="submitNewPatient(this, true)">📅 حفظ وحجز ميعاد الكشف الآن (بدون تضارب)</button>';
+        html += '<button class="btn btn-outline btn-full btn-sm" onclick="submitNewPatient(this, false)">💾 حفظ ككشف جديد فقط (بدون حجز الآن)</button>';
+      } else {
+        html += '<div class="field"><label>نوع الزيارة الجاية</label><select id="npType"><option value="🟢 متابعة (15 د)">🟢 متابعة (15 د)</option><option value="🔴 نص ساعة (30 د)">🔴 نص ساعة (30 د)</option></select></div>';
+        html += '<div class="field"><label>تاريخ آخر زيارة (الافتراضي: النهارده)</label><input id="npLast" class="input" type="date" value="' + STATE.data.todayStr + '" /></div>';
+        html += '<button class="btn btn-primary btn-full" onclick="submitNewPatient(this, false)">💾 حفظ كمريض تقويم نشط (دورة 28 يوم)</button>';
+      }
       openModal(html);
+    }
+
+    function onConvertConsultToActive(rowNum, want30) {
+      const todayStr = (STATE.data && STATE.data.todayStr) || '';
+      const msg = want30
+        ? 'تحويل الحالة إلى مريض تقويم نشط (دورة 28 يوم) وتحديد الزيارة الجاية 🔴 نص ساعة (30 د) للتركيب؟'
+        : 'تحويل الحالة إلى مريض تقويم نشط (دورة 28 يوم) وتحديد تاريخ البداية النهارده؟';
+      if (!confirm(msg)) return;
+      quickUpdate(rowNum, {
+        status: 'نشط',
+        visitType: want30 ? '🔴 نص ساعة (30 د)' : '🟢 متابعة (15 د)',
+        lastVisit: todayStr,
+        startDate: todayStr,
+        noteAppend: '✅ بدأ التقويم (' + todayStr + ')'
+      });
+    }
+
+    function onArchiveConsultPatient(rowNum) {
+      if (!confirm('تأكيد إن الحالة لم تكمل التقويم وأرشفتها (تغيير الحالة إلى «متوقف» بدون مسح الصف)؟')) return;
+      quickUpdate(rowNum, {
+        status: 'متوقف',
+        noteAppend: 'لم يكمل بعد الكشف (' + ((STATE.data && STATE.data.todayStr) || '') + ')'
+      });
     }
 
     function openLinkReviewModal(revIdx) {
@@ -5042,15 +5123,18 @@
         .sendMorningReportNow();
     }
 
-    function submitNewPatient(btn) {
+    function submitNewPatient(btn, openBookingAfter) {
+      const isConsult = (window._npMode !== 'active');
+      const lastEl = document.getElementById('npLast');
       const payload = {
-        name: document.getElementById('npName').value,
-        phone: document.getElementById('npPhone').value,
+        name: document.getElementById('npName').value.trim(),
+        phone: document.getElementById('npPhone').value.trim(),
         clinic: document.getElementById('npClinic').value,
         visitType: document.getElementById('npType').value,
-        lastVisit: document.getElementById('npLast').value
+        status: isConsult ? 'كشف جديد' : 'نشط',
+        lastVisit: isConsult ? '' : (lastEl ? lastEl.value : STATE.data.todayStr)
       };
-      if (!payload.name.trim()) { showToast('⚠️ اكتب اسم المريض أولاً'); return; }
+      if (!payload.name) { showToast('⚠️ اكتب اسم المريض أولاً'); return; }
       const dup = findDuplicatePhone_(payload.phone, null);
       if (dup) {
         if (!confirm('⚠️ تحذير تكرار رقم!\nالرقم ده متسجل بالفعل باسم: ' + dup.name + ' (' + dup.clinic + ').\nهل تريد الإضافة برضه؟')) return;
@@ -5058,10 +5142,22 @@
       if (btn) btn.disabled = true;
       showToast('⏳ جاري الإضافة...');
       google.script.run
-        .withSuccessHandler(function() {
-          closeModal();
-          showToast('✅ تم إضافة المريض بنجاح');
-          loadData(false);
+        .withSuccessHandler(function(res) {
+          if (res && res.patient && STATE.data && Array.isArray(STATE.data.patients)) {
+            const cObj = (STATE.data.clinics || []).find(function(c) { return c.name === res.patient.clinic; }) || {};
+            res.patient.bookingUrl = cObj.bookingUrl || '';
+            res.patient.mapsUrl = cObj.mapsUrl || '';
+            STATE.data.patients.push(res.patient);
+          }
+          if (openBookingAfter && res && res.row) {
+            showToast('✅ تم الحفظ ككشف جديد — اختر الميعاد الفاضي الآن');
+            openSmartBookingModal(res.row, false, '');
+            loadData(false, true);
+          } else {
+            closeModal();
+            showToast(isConsult ? '✅ تم إضافة الحالة كـ «كشف جديد» بدون دخولها دورة الـ 28 يوم' : '✅ تم إضافة مريض التقويم بنجاح');
+            loadData(false);
+          }
         })
         .withFailureHandler(function(err) {
           if (btn) btn.disabled = false;
@@ -5070,13 +5166,14 @@
         .addNewPatient(payload);
     }
 
-    function onAddReviewAsNew(revIdx, btn) {
+    function onAddReviewAsNew(revIdx, btn, targetStatus) {
       const r = STATE.data.reviews[revIdx];
+      const st = targetStatus || 'كشف جديد';
       if (btn) btn.disabled = true;
-      showToast('⏳ جاري الإضافة لسجل المرضى...');
+      showToast('⏳ جاري الإضافة...');
       google.script.run
         .withSuccessHandler(function() {
-          showToast('✅ تمت إضافة ' + r.name + ' لسجل المرضى');
+          showToast('✅ تمت إضافة ' + r.name + ' (' + st + ')');
           loadData(false);
         })
         .withFailureHandler(function(err) {
@@ -5085,6 +5182,7 @@
         })
         .resolveReviewBooking({
           mode: 'add_new',
+          status: st,
           reviewRow: r.sheetRow,
           name: r.name,
           phone: r.phone,
@@ -6258,6 +6356,7 @@
       ['✅ ميعادك المؤكد القادم', '✅ Confirmed Next Appointment'],
       ['📅 متابعة المثبّت القادمة (كل 3 شهور)', '📅 Next Retainer Checkup (Every 3 Months)'],
       ['😁 ميعاد متابعة المثبّت (كل 3 شهور)', '😁 Retainer Checkup (Every 3 Months)'],
+      ['📅 أقرب ميعاد متاح بعيادتك', '📅 Next Available Clinic Day'],
       ['📅 ميعادك المستهدف القادم', '📅 Target Next Appointment'],
       ['🚨 جلسة طوارئ استثنائية', '🚨 Emergency Visit Exception'],
       ['🔴 جلسة تركيب / فك تقويم (30 دقيقة)', '🔴 Bonding / Debond Session (30 min)'],
@@ -8010,6 +8109,11 @@
       return s === 'مثبّت' || s === 'مثبت';
     }
 
+    function isNewConsultStatus_(st) {
+      const s = String(st || '').trim();
+      return s === 'كشف جديد' || s === 'كشف' || s === 'استشارة';
+    }
+
     function isDebondedStatus_(st) {
       const s = String(st || '').trim();
       return s === 'مثبّت' || s === 'مثبت' || s === 'منتهي';
@@ -8093,17 +8197,25 @@
         homeCoreHtml += '</div>';
       }
 
-      // بطاقة الميعاد القادم (زر رئيسي واحد بارز فقط بدون زحمة ألوان)
+      // بطاقة الميعاد القادم (V10.13: حارس يمنع عرض أي تاريخ فات حتى من الكاش + إخفاء أضف للتقويم قبل الحجز)
+      const nowLoc = new Date();
+      const todayIsoLoc = nowLoc.getFullYear() + '-' + ('0' + (nowLoc.getMonth() + 1)).slice(-2) + '-' + ('0' + nowLoc.getDate()).slice(-2);
+      const isStalePastDate = Boolean(!info.isBooked && info.nextDate && info.nextDate < todayIsoLoc);
+      const showNextDateAr = isStalePastDate ? '' : (info.nextDateArabic || '');
+      const showOverduePill = Boolean(!info.isBooked && (info.isOverdueDue || isStalePastDate));
+
       homeCoreHtml += '<div class="vip-card-lux">';
       homeCoreHtml += '<div class="vip-card-kicker">';
-      homeCoreHtml += '<span>' + (info.isBooked ? '✅ ميعادك القادم المؤكد' : (isRetainerOnly ? '📅 متابعة المثبّت القادمة (كل 3 شهور)' : '📅 ميعادك المستهدف القادم')) + '</span>';
-      if (info.nextDateArabic && info.daysLeft !== null && info.daysLeft !== undefined) {
+      homeCoreHtml += '<span>' + (info.isBooked ? '✅ ميعادك القادم المؤكد' : (isRetainerOnly ? '📅 متابعة المثبّت القادمة (كل 3 شهور)' : (showOverduePill ? '📅 أقرب ميعاد متاح بعيادتك' : '📅 ميعادك المستهدف القادم'))) + '</span>';
+      if (showOverduePill) {
+        homeCoreHtml += '<span class="vip-pill-accent">حان الموعد</span>';
+      } else if (showNextDateAr && info.daysLeft !== null && info.daysLeft !== undefined) {
         const dPill = info.daysLeft === 0 ? '🔥 النهارده' : (info.daysLeft === 1 ? '⏰ بكرة' : (info.daysLeft > 1 ? 'بعد ' + info.daysLeft + ' يوم' : 'حان الموعد'));
         homeCoreHtml += '<span class="vip-pill-accent">' + dPill + '</span>';
       }
       homeCoreHtml += '</div>';
-      if (info.nextDateArabic) {
-        homeCoreHtml += '<div style="font-size:18px;font-weight:900;margin-bottom:2px;">' + esc(info.nextDateArabic) + (info.bookedTimeAr ? (' <span style="color:var(--vip-accent-txt);font-size:15px;">• 🕒 ' + esc(info.bookedTimeAr) + '</span>') : '') + '</div>';
+      if (showNextDateAr) {
+        homeCoreHtml += '<div style="font-size:18px;font-weight:900;margin-bottom:2px;">' + esc(showNextDateAr) + (info.bookedTimeAr ? (' <span style="color:var(--vip-accent-txt);font-size:15px;">• 🕒 ' + esc(info.bookedTimeAr) + '</span>') : '') + '</div>';
       } else {
         homeCoreHtml += '<div style="font-size:12.5px;color:var(--vip-muted);font-weight:700;">اختار وأكّد أقرب ميعاد مناسب لحضرتك بضغطة واحدة.</div>';
       }
@@ -8152,8 +8264,8 @@
             homeCoreHtml += '<button class="btn vip-btn-outline" style="color:#dc2626;border-color:rgba(220,38,38,0.4);" onclick="openVipSelfApologyModal()">🚫 اعتذار</button>';
           }
         }
-        if (info.nextDate) {
-          homeCoreHtml += '<button class="btn ' + (needsBookBtn ? 'vip-btn-outline' : 'vip-btn-primary') + '" onclick="downloadVipAppointmentIcs()">📅 أضف للتقويم</button>';
+        if (info.isBooked && info.nextDate) {
+          homeCoreHtml += '<button class="btn vip-btn-primary" onclick="downloadVipAppointmentIcs()">📅 أضف للتقويم</button>';
         }
         if (info.mapsUrl) {
           homeCoreHtml += '<a class="btn vip-btn-outline" href="' + escAttr(info.mapsUrl) + '" target="_blank">📍 اللوكيشن</a>';
@@ -13184,14 +13296,17 @@
     function openModal(html) {
       const mb = document.getElementById('modalBody');
       mb.innerHTML = html;
+      mb.scrollTop = 0;
       const inPatientView = !document.getElementById('patientPortalShell').classList.contains('hidden') || Boolean(window._vipActivePatientModal);
       if (inPatientView && typeof vipIsEn_ === 'function' && vipIsEn_()) {
         vipTranslateSubtreeToEn_(mb);
       }
+      document.body.style.overflow = 'hidden';
       document.getElementById('modalBackdrop').classList.add('open');
     }
     function closeModal() {
       window._vipActivePatientModal = '';
+      document.body.style.overflow = '';
       document.getElementById('modalBackdrop').classList.remove('open');
     }
     function handleErr(err) {
