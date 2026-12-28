@@ -2181,6 +2181,83 @@
       box-shadow: none;
     }
 
+    /* V10.15: أداة تفريغ كارت الكاميرا الذكي (Canon / FlashAir / SD) */
+    .cam-grp-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 15px;
+      padding: 11px 12px;
+      margin-bottom: 11px;
+    }
+    .cam-grp-card.matched { border-color: var(--green); }
+    .cam-grp-card.skipped { opacity: 0.48; }
+    .cam-thumb-strip {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 4px 0 7px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .cam-thumb-item {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: #111;
+    }
+    .cam-thumb-item.excluded { opacity: 0.32; border-color: var(--red); }
+    .cam-thumb-item.is-qr { border-color: var(--amber); }
+    .cam-thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-thumb-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(220, 38, 38, 0.9);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .cam-thumb-split {
+      position: absolute;
+      bottom: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.86);
+      color: #f3dc98;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .cam-thumb-tag {
+      position: absolute;
+      bottom: 0;
+      inset-inline: 0;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fde68a;
+      font-size: 8.5px;
+      font-weight: 800;
+      text-align: center;
+      padding: 1px 2px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -2825,6 +2902,7 @@
         html += '<button class="btn btn-amber btn-full" onclick="closeModal();openVipDesignerModal()">🎨 تخصيص كارت المريض الفاخر (6 ثيمات)</button>';
         html += '<button class="btn btn-primary btn-full" onclick="closeModal();openBracesStockModal()">🎨 إدارة ستوك ألوان الأستك (+ تصوير العلبة 📸)</button>';
         html += '<button class="btn btn-green btn-full" onclick="closeModal();openCareKitCatalogModal()">🛒 إدارة أسعار ومنتجات مستلزمات التقويم</button>';
+        html += '<button class="btn btn-primary btn-full" onclick="closeModal();openCameraImportModal()">📷 تفريغ كارت الكاميرا الذكي (كانون / FlashAir)</button>';
         html += '<button class="btn btn-blue btn-full" onclick="closeModal();openDrivePhotosSyncModal()">📸 مزامنة صور المرضى من Google Drive</button>';
         html += '<button class="btn btn-primary btn-full" onclick="closeModal();switchTab(\'stats\');STATE.statsView=\'planner\';renderStats();">⏱️ مخطط ساعات Cal.com (قاعدة الهارموني)</button>';
         html += '<button class="btn btn-green btn-full" onclick="closeModal();switchTab(\'stats\');STATE.statsView=\'finance\';renderStats();">💰 الحسابات وتقفيل العيادة اليوم</button>';
@@ -3768,13 +3846,14 @@
       }
       html += '<button class="btn btn-outline btn-sm" onclick="onRunBackupNow(this)">💾 نسخة احتياطية الآن</button>';
       html += '<button class="btn btn-outline btn-sm" onclick="onProtectPatientsSheet(this)">🛡️ حماية سجل المرضى</button>';
+      html += '<button class="btn btn-amber btn-sm" onclick="onRepairShiftedLinks(this)">🔧 إصلاح وتأمين روابط الكروت</button>';
       html += '</div></div>';
 
       // بطاقة مزامنة صور المرضى من Drive + Gemini Voice
       html += '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">';
       html += '<div><div style="font-weight:800;font-size:13px;">📸 صور الحالات على Google Drive (Orthodontics)</div>';
       html += '<div class="card-meta">سحب تلقائي لصور كل مريض وربطها بكارته في التطبيق بدون نقل ملفات.</div></div>';
-      html += '<button class="btn btn-blue btn-sm" onclick="openDrivePhotosSyncModal()">🔄 مزامنة الصور الآن</button>';
+      html += '<div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="openCameraImportModal()">📷 تفريغ الكارت</button><button class="btn btn-blue btn-sm" onclick="openDrivePhotosSyncModal()">🔄 مزامنة Drive</button></div>';
       html += '</div>';
       // بطاقة استوديو كارت المريض الفاخر VIP
       const curVipT = (STATE.data && STATE.data.vipDesign && STATE.data.vipDesign.theme) || 'champagne';
@@ -6295,6 +6374,23 @@
         .protectPatientsSheetSafe();
     }
 
+    function onRepairShiftedLinks(btn) {
+      const orig = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الفحص والإصلاح...'; }
+      showToast('🔧 جاري مطابقة كل الكروت والسجلات مع سجل المرضى...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          alert((res && res.message) ? res.message : '✅ تم إصلاح وتأمين روابط الكروت بنجاح!');
+          loadData(true);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          handleErr(err);
+        })
+        .repairShiftedPatientLinks();
+    }
+
     function openUpdatePinsModal() {
       let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🔑 تغيير أرقام الدخول السرية</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
       h += '<div class="sub-box" style="font-size:12px;line-height:1.55;">تُحفظ الأرقام الجديدة داخل <b>Script Properties</b> المشفّرة في جوجل (خارج الكود تماماً). اترك الخانة فارغة لو مش عايز تغيّرها.</div>';
@@ -7728,15 +7824,18 @@
 
       // رفع صورة جديدة مباشرة من كاميرا الموبايل أو الجاليري (بضغط تلقائي سريع)
       html += '<div class="sub-box">';
-      html += '<div style="font-size:12.5px;font-weight:800;color:var(--primary);margin-bottom:7px;">➕ إضافة صورة جديدة (تُحفظ تلقائياً في Google Drive)</div>';
+      html += '<div style="font-size:12.5px;font-weight:800;color:var(--primary);margin-bottom:7px;">➕ إضافة صور جديدة (تقدر تختار 1 أو 10 صور مع بعض دفعة واحدة!)</div>';
       html += '<div class="grid-2 field">';
-      html += '<div><label>التصنيف</label><select id="phCat"><option value="قبل (Before)">قبل (Before)</option><option value="أثناء (Progress)" selected>أثناء (Progress)</option><option value="بعد (After)">بعد (After)</option></select></div>';
-      html += '<div><label>وصف مختصر</label><input id="phCap" class="input" placeholder="مثال: الشهر 6 - أمامي" /></div>';
+      html += '<div><label>التصنيف</label><select id="phCat"><option value="قبل (Before)" ' + (photos.length === 0 ? 'selected' : '') + '>قبل (Before)</option><option value="أثناء (Progress)" ' + (photos.length > 0 && !isDebondedStatus_(p.status) ? 'selected' : '') + '>أثناء (Progress)</option><option value="بعد (After)" ' + (photos.length > 0 && isDebondedStatus_(p.status) ? 'selected' : '') + '>بعد (After)</option></select></div>';
+      html += '<div><label>وصف مختصر (اختياري)</label><input id="phCap" class="input" placeholder="مثال: الشهر 6 - أمامي" /></div>';
       html += '</div>';
-      html += '<input id="phFileInput" type="file" accept="image/*" style="display:none;" onchange="handlePatientPhotoSelected(this)" />';
-      html += '<button class="btn btn-primary btn-full" id="phUploadBtn" onclick="document.getElementById(\'phFileInput\').click()">📸 التقط صورة أو اختر من الجاليري</button>';
+      html += '<input id="phFileInput" type="file" accept="image/*" multiple style="display:none;" onchange="handlePatientPhotoSelected(this)" />';
+      html += '<button class="btn btn-primary btn-full" id="phUploadBtn" onclick="document.getElementById(\'phFileInput\').click()">📸 اختر صورة أو عدة صور معاً (رفع سريع)</button>';
       if (STATE.role === 'doctor') {
-        html += '<button class="btn btn-outline btn-full btn-sm" style="margin-top:7px;" onclick="openDrivePhotosSyncModal()">🔄 مزامنة صور المرضى من فولدر Orthodontics على Drive</button>';
+        html += '<div class="actions-row" style="margin-top:7px;">';
+        html += '<button class="btn btn-outline btn-xs" onclick="openCameraImportModal()">📷 تفريغ كارت الكاميرا بالكامل</button>';
+        html += '<button class="btn btn-outline btn-xs" onclick="openDrivePhotosSyncModal()">🔄 مزامنة Drive</button>';
+        html += '</div>';
       }
       html += '</div>';
 
@@ -7789,42 +7888,727 @@
       reader.readAsDataURL(file);
     }
 
-    function handlePatientPhotoSelected(inputEl) {
-      const file = inputEl.files && inputEl.files[0];
-      if (!file) return;
+    function compressImageFilePromise_(file, maxSide, quality) {
+      return new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function() { reject(new Error('تعذر قراءة الصورة')); };
+        reader.onload = function(ev) {
+          const img = new Image();
+          img.onerror = function() { reject(new Error('صيغة صورة غير مدعومة')); };
+          img.onload = function() {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+              else { w = Math.round(w * maxSide / h); h = maxSide; }
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(cv.toDataURL('image/jpeg', quality || 0.8));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function callGasPromise_(methodName, argObj) {
+      return new Promise(function(resolve, reject) {
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        runner[methodName](argObj);
+      });
+    }
+
+    async function handlePatientPhotoSelected(inputEl) {
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (!files.length) return;
       const btn = document.getElementById('phUploadBtn');
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الضغط والرفع على Google Drive...'; }
       const cat = document.getElementById('phCat').value;
       const cap = document.getElementById('phCap').value.trim();
+      const targetRow = STATE.photoAlbumRow;
+      if (btn) btn.disabled = true;
 
-      compressImageFile_(file, 1100, function(b64) {
-        google.script.run
-          .withSuccessHandler(function(res) {
-            showToast('✅ تم رفع الصورة وحفظها في فولدر المريض على Drive');
-            const p = STATE.data.patients.find(function(x) { return x.row === STATE.photoAlbumRow; });
-            if (p && res && res.photo) {
-              if (!p.photos) p.photos = [];
-              p.photos.push(res.photo);
-              p.photoCount = p.photos.length;
-              if (p.photos.length >= 2) {
-                STATE.baLeftIdx = 0;
-                STATE.baRightIdx = p.photos.length - 1;
-              }
-            }
-            renderPhotoAlbumModal_();
-          })
-          .withFailureHandler(function(err) {
-            if (btn) { btn.disabled = false; btn.textContent = '📸 التقط صورة أو اختر من الجاليري'; }
-            handleErr(err);
-          })
-          .uploadPatientPhoto({
-            row: STATE.photoAlbumRow,
+      let uploadedTotal = 0;
+      const chunkSize = 3;
+      try {
+        for (let i = 0; i < files.length; i += chunkSize) {
+          const slice = files.slice(i, i + chunkSize);
+          if (btn) btn.textContent = '⏳ جاري ضغط ورفع ' + Math.min(i + slice.length, files.length) + ' / ' + files.length + ' صورة...';
+          const prepared = [];
+          for (let j = 0; j < slice.length; j++) {
+            const f = slice[j];
+            const exMs = await readJpegExifTimeMs_(f);
+            const dt = new Date(exMs);
+            const takenDate = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+            const b64 = await compressImageFilePromise_(f, 1300, 0.8);
+            prepared.push({ base64Data: b64, mimeType: 'image/jpeg', takenDate: takenDate, category: cat, caption: cap });
+          }
+          const res = await callGasPromise_('uploadPatientPhotosBatch', {
+            row: targetRow,
             category: cat,
             caption: cap,
-            base64Data: b64,
-            mimeType: 'image/jpeg'
+            photos: prepared
           });
+          const p = STATE.data.patients.find(function(x) { return x.row === targetRow; });
+          if (p && res && Array.isArray(res.photos)) {
+            if (!p.photos) p.photos = [];
+            res.photos.forEach(function(ph) { p.photos.push(ph); });
+            p.photoCount = p.photos.length;
+            uploadedTotal += res.photos.length;
+          }
+        }
+        const pEnd = STATE.data.patients.find(function(x) { return x.row === targetRow; });
+        if (pEnd && pEnd.photos && pEnd.photos.length >= 2) {
+          STATE.baLeftIdx = 0;
+          STATE.baRightIdx = pEnd.photos.length - 1;
+        }
+        showToast('✅ تم رفع ' + uploadedTotal + ' صورة بنجاح في فولدر المريض على Drive!');
+        renderPhotoAlbumModal_();
+      } catch (err) {
+        if (btn) { btn.disabled = false; btn.textContent = '📸 اختر صورة أو عدة صور معاً (رفع سريع)'; }
+        handleErr(err);
+      }
+    }
+
+    // =========================================================================
+    // V10.15: أداة «تفريغ كارت الكاميرا الذكي» (Canon / FlashAir / SD Card)
+    // قراءة EXIF الحقيقي + قراءة فاصل QR + مطابقة بجدول اليوم + إنشاء كشف جديد + رفع مجمّع
+    // =========================================================================
+    let _camImport = null;
+
+    function readJpegExifTimeMs_(file) {
+      return new Promise(function(resolve) {
+        const fallback = (file && file.lastModified) ? Number(file.lastModified) : Date.now();
+        if (!file || !file.slice) { resolve(fallback); return; }
+        try {
+          const reader = new FileReader();
+          reader.onerror = function() { resolve(fallback); };
+          reader.onload = function(e) {
+            try {
+              const buf = e.target.result;
+              const view = new DataView(buf);
+              if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) {
+                resolve(fallback);
+                return;
+              }
+              let offset = 2;
+              const len = view.byteLength;
+              while (offset + 4 < len) {
+                const marker = view.getUint16(offset, false);
+                offset += 2;
+                if (marker === 0xFFE1) {
+                  if (offset + 10 >= len) break;
+                  if (view.getUint32(offset + 2, false) !== 0x45786966) break;
+                  const tiffStart = offset + 8;
+                  const little = view.getUint16(tiffStart, false) === 0x4949;
+                  const firstIfd = view.getUint32(tiffStart + 4, little);
+                  const parseIfdStr = function(dirOff, targetTag) {
+                    const start = tiffStart + dirOff;
+                    if (start + 2 > len) return '';
+                    const entries = view.getUint16(start, little);
+                    for (let i = 0; i < entries; i++) {
+                      const ent = start + 2 + i * 12;
+                      if (ent + 12 > len) break;
+                      const tag = view.getUint16(ent, little);
+                      if (tag === targetTag) {
+                        const cnt = view.getUint32(ent + 4, little);
+                        const valOff = cnt > 4 ? (tiffStart + view.getUint32(ent + 8, little)) : (ent + 8);
+                        if (valOff + 19 > len) return '';
+                        let s = '';
+                        for (let k = 0; k < 19; k++) s += String.fromCharCode(view.getUint8(valOff + k));
+                        return s;
+                      }
+                    }
+                    return '';
+                  };
+                  const findSubIfd = function(dirOff, targetTag) {
+                    const start = tiffStart + dirOff;
+                    if (start + 2 > len) return 0;
+                    const entries = view.getUint16(start, little);
+                    for (let i = 0; i < entries; i++) {
+                      const ent = start + 2 + i * 12;
+                      if (ent + 12 > len) break;
+                      if (view.getUint16(ent, little) === targetTag) {
+                        return view.getUint32(ent + 8, little);
+                      }
+                    }
+                    return 0;
+                  };
+                  const exifSub = findSubIfd(firstIfd, 0x8769);
+                  const rawDt = (exifSub ? parseIfdStr(exifSub, 0x9003) : '') || parseIfdStr(firstIfd, 0x0132);
+                  const m = rawDt.match(/^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+                  if (m) {
+                    const parsed = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
+                    if (!isNaN(parsed.getTime())) { resolve(parsed.getTime()); return; }
+                  }
+                  break;
+                } else if ((marker & 0xFF00) !== 0xFF00) {
+                  break;
+                } else {
+                  const segLen = view.getUint16(offset, false);
+                  if (segLen < 2) break;
+                  offset += segLen;
+                }
+              }
+            } catch (err) {}
+            resolve(fallback);
+          };
+          reader.readAsArrayBuffer(file.slice(0, 65536));
+        } catch (err) {
+          resolve(fallback);
+        }
       });
+    }
+
+    async function detectQrTokenInPhoto_(file) {
+      if (typeof window.BarcodeDetector === 'undefined') return '';
+      try {
+        const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const bmp = await createImageBitmap(file);
+        const codes = await det.detect(bmp);
+        try { bmp.close(); } catch (e) {}
+        for (let i = 0; i < (codes || []).length; i++) {
+          const val = String(codes[i].rawValue || '').trim();
+          const m = val.match(/[?&]p=([a-zA-Z0-9_-]+)/);
+          if (m && m[1]) return m[1];
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function formatCamTimeAr_(ms) {
+      const dt = new Date(ms);
+      let h = dt.getHours();
+      const mm = ('0' + dt.getMinutes()).slice(-2);
+      const ap = h >= 12 ? 'م' : 'ص';
+      h = h % 12; if (h === 0) h = 12;
+      return h + ':' + mm + ' ' + ap;
+    }
+
+    function formatCamDateIso_(ms) {
+      const dt = new Date(ms);
+      return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+    }
+
+    function matchCamGroupToSchedule_(dateStr, minOfDay) {
+      if (!STATE.data) return null;
+      const candidates = [];
+      const sched = STATE.data.upcomingSchedule || [];
+      sched.forEach(function(day) {
+        if (day.dateStr !== dateStr) return;
+        (day.confirmed || []).forEach(function(it) {
+          if (!it.patientRow || !it.startMs) return;
+          const dt = new Date(it.startMs);
+          const m = dt.getHours() * 60 + dt.getMinutes();
+          candidates.push({ row: it.patientRow, name: it.name, clinic: day.clinic, timeAr: it.time, diff: Math.abs(m - minOfDay) });
+        });
+      });
+      const calToday = (STATE.data.calendarDays && STATE.data.calendarDays.today) || [];
+      calToday.forEach(function(ev) {
+        if (ev.isClinicHeader || ev.dateStr !== dateStr || !ev.patientRow || !ev.startMs) return;
+        const dt = new Date(ev.startMs);
+        const m = dt.getHours() * 60 + dt.getMinutes();
+        if (!candidates.some(function(c) { return c.row === ev.patientRow; })) {
+          candidates.push({ row: ev.patientRow, name: ev.patientName || ev.title, clinic: '', timeAr: ev.time, diff: Math.abs(m - minOfDay) });
+        }
+      });
+      if (!candidates.length) return null;
+      candidates.sort(function(a, b) { return a.diff - b.diff; });
+      if (candidates[0].diff <= 50) return candidates[0];
+      return null;
+    }
+
+    function suggestCamCategoryForRow_(patientRow) {
+      if (!patientRow || !STATE.data || !STATE.data.patients) return 'قبل (Before)';
+      const p = STATE.data.patients.find(function(x) { return x.row === patientRow; });
+      if (!p) return 'قبل (Before)';
+      if (isDebondedStatus_(p.status)) return 'بعد (After)';
+      if (isNewConsultStatus_(p.status) || (Number(p.photoCount) || 0) === 0) return 'قبل (Before)';
+      return 'أثناء (Progress)';
+    }
+
+    function buildCamGroupsFromPhotos_(photosList, gapMinutes) {
+      const gapMs = Math.max(1, Number(gapMinutes) || 5) * 60000;
+      const sorted = photosList.slice().sort(function(a, b) { return a.takenMs - b.takenMs; });
+      const groups = [];
+      let cur = null;
+
+      sorted.forEach(function(ph) {
+        const startsNewByQr = Boolean(ph.qrPatientRow);
+        const startsNewByTime = !cur || (ph.takenMs - cur.lastMs > gapMs) || (ph.takenDate !== cur.dateStr);
+        if (startsNewByQr || startsNewByTime) {
+          cur = {
+            id: 'CG_' + groups.length + '_' + ph.takenMs,
+            dateStr: ph.takenDate,
+            firstMs: ph.takenMs,
+            lastMs: ph.takenMs,
+            photos: [],
+            patientRow: 0,
+            matchNote: '',
+            category: 'أثناء (Progress)',
+            createNewMode: false,
+            newName: '',
+            newPhone: '',
+            newClinic: (STATE.data && STATE.data.clinics && STATE.data.clinics[0]) ? STATE.data.clinics[0].name : '',
+            newStatus: 'كشف جديد',
+            searchQ: '',
+            skipped: false
+          };
+          groups.push(cur);
+        }
+        if (ph.qrPatientRow && !cur.patientRow) {
+          cur.patientRow = ph.qrPatientRow;
+          cur.matchNote = '📱 تم التعرف تلقائياً بفاصل الـ QR';
+        }
+        cur.photos.push(ph);
+        cur.lastMs = ph.takenMs;
+      });
+
+      // مطابقة ذكية بجدول اليوم لكل مجموعة لم تُطابق بـ QR
+      const usedScheduleRows = {};
+      groups.forEach(function(g) {
+        if (g.patientRow) {
+          usedScheduleRows[g.patientRow] = true;
+          g.category = suggestCamCategoryForRow_(g.patientRow);
+          return;
+        }
+        const firstDt = new Date(g.firstMs);
+        const minOfDay = firstDt.getHours() * 60 + firstDt.getMinutes();
+        const hit = matchCamGroupToSchedule_(g.dateStr, minOfDay);
+        if (hit && !usedScheduleRows[hit.row]) {
+          g.patientRow = hit.row;
+          usedScheduleRows[hit.row] = true;
+          g.matchNote = '🎯 مطابق لجدول الساعة ' + hit.timeAr;
+          g.category = suggestCamCategoryForRow_(hit.row);
+          if (hit.clinic) g.newClinic = hit.clinic;
+        } else {
+          g.category = 'قبل (Before)';
+        }
+      });
+      return groups;
+    }
+
+    function openCameraImportModal() {
+      if (_camImport && Array.isArray(_camImport.rawPhotos)) {
+        _camImport.rawPhotos.forEach(function(p) { try { if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); } catch (e) {} });
+      }
+      _camImport = {
+        stage: 'pick',
+        gapMinutes: 5,
+        rawPhotos: [],
+        groups: [],
+        progressText: '',
+        progressPct: 0,
+        summary: null
+      };
+      renderCameraImportModal_();
+    }
+
+    async function handleCameraCardFilesSelected(inputEl) {
+      const files = Array.from((inputEl && inputEl.files) || []).filter(function(f) {
+        return f && (/^image\//i.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name || ''));
+      });
+      if (!files.length) return;
+
+      _camImport.stage = 'scanning';
+      _camImport.progressText = '⏳ جاري قراءة أوقات التصوير (EXIF) وفحص فواصل الـ QR لـ ' + files.length + ' صورة...';
+      _camImport.progressPct = 10;
+      renderCameraImportModal_();
+
+      const tokenToRow = {};
+      ((STATE.data && STATE.data.patients) || []).forEach(function(p) {
+        if (p.portalToken) tokenToRow[p.portalToken] = p.row;
+      });
+
+      const rawPhotos = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const takenMs = await readJpegExifTimeMs_(f);
+        const qrTok = await detectQrTokenInPhoto_(f);
+        const qrRow = (qrTok && tokenToRow[qrTok]) ? tokenToRow[qrTok] : 0;
+        rawPhotos.push({
+          uid: 'P_' + i + '_' + takenMs,
+          file: f,
+          name: f.name || ('photo_' + (i + 1) + '.jpg'),
+          takenMs: takenMs,
+          takenDate: formatCamDateIso_(takenMs),
+          takenTimeAr: formatCamTimeAr_(takenMs),
+          thumbUrl: URL.createObjectURL(f),
+          isQrSeparator: Boolean(qrRow),
+          qrPatientRow: qrRow,
+          excluded: Boolean(qrRow)
+        });
+        if (i % 6 === 0) {
+          _camImport.progressPct = Math.round(((i + 1) / files.length) * 100);
+          _camImport.progressText = '⏳ فحص ' + (i + 1) + ' / ' + files.length + ' صورة...';
+          const pt = document.getElementById('camScanProgTxt');
+          if (pt) pt.textContent = _camImport.progressText;
+        }
+      }
+
+      _camImport.rawPhotos = rawPhotos;
+      _camImport.groups = buildCamGroupsFromPhotos_(rawPhotos, _camImport.gapMinutes);
+      _camImport.stage = 'review';
+      renderCameraImportModal_();
+    }
+
+    function changeCamImportGap(newGap) {
+      if (!_camImport || !_camImport.rawPhotos.length) return;
+      _camImport.gapMinutes = Number(newGap) || 5;
+      _camImport.groups = buildCamGroupsFromPhotos_(_camImport.rawPhotos, _camImport.gapMinutes);
+      renderCameraImportModal_();
+    }
+
+    function toggleCamPhotoExclude(gIdx, pIdx) {
+      const g = _camImport && _camImport.groups[gIdx];
+      if (!g || !g.photos[pIdx]) return;
+      g.photos[pIdx].excluded = !g.photos[pIdx].excluded;
+      renderCameraImportModal_();
+    }
+
+    function splitCamGroupAt(gIdx, pIdx) {
+      const g = _camImport && _camImport.groups[gIdx];
+      if (!g || pIdx <= 0 || pIdx >= g.photos.length) return;
+      const leftPhotos = g.photos.slice(0, pIdx);
+      const rightPhotos = g.photos.slice(pIdx);
+      g.photos = leftPhotos;
+      g.lastMs = leftPhotos[leftPhotos.length - 1].takenMs;
+
+      const newG = {
+        id: 'CG_S_' + Date.now(),
+        dateStr: rightPhotos[0].takenDate,
+        firstMs: rightPhotos[0].takenMs,
+        lastMs: rightPhotos[rightPhotos.length - 1].takenMs,
+        photos: rightPhotos,
+        patientRow: 0,
+        matchNote: '✂️ مجموعة مفصولة يدوياً',
+        category: 'قبل (Before)',
+        createNewMode: false,
+        newName: '',
+        newPhone: '',
+        newClinic: g.newClinic || ((STATE.data && STATE.data.clinics && STATE.data.clinics[0]) ? STATE.data.clinics[0].name : ''),
+        newStatus: 'كشف جديد',
+        searchQ: '',
+        skipped: false
+      };
+      _camImport.groups.splice(gIdx + 1, 0, newG);
+      renderCameraImportModal_();
+    }
+
+    function mergeCamGroupWithPrev(gIdx) {
+      if (!_camImport || gIdx <= 0 || gIdx >= _camImport.groups.length) return;
+      const prev = _camImport.groups[gIdx - 1];
+      const cur = _camImport.groups[gIdx];
+      prev.photos = prev.photos.concat(cur.photos);
+      prev.lastMs = prev.photos[prev.photos.length - 1].takenMs;
+      _camImport.groups.splice(gIdx, 1);
+      renderCameraImportModal_();
+    }
+
+    function setCamGroupPatient(gIdx, rowVal) {
+      const g = _camImport && _camImport.groups[gIdx];
+      if (!g) return;
+      g.patientRow = Number(rowVal) || 0;
+      if (g.patientRow) {
+        g.createNewMode = false;
+        g.category = suggestCamCategoryForRow_(g.patientRow);
+      }
+      renderCameraImportModal_();
+    }
+
+    function renderCameraImportModal_() {
+      const ci = _camImport;
+      if (!ci) return;
+
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">📷 تفريغ كارت الكاميرا الذكي</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+
+      if (ci.stage === 'pick') {
+        h += '<div class="sub-box" style="font-size:12px;line-height:1.65;border-color:var(--primary);">';
+        h += '<b>إزاي تفرّغ صور الكانون (FlashAir أو قارئ SD) في دقيقتين:</b><br>';
+        h += '1️⃣ اختار صور الشفت كلها مع بعض (مثلاً 40 أو 80 صورة).<br>';
+        h += '2️⃣ البرنامج هيقرأ <b>وقت تصوير كل صورة (EXIF)</b> ويجمّع كل مريض لوحده أوتوماتيك ويطابقه بـ <b>جدول اليوم</b> (أو بصورة فاصل الـ QR لو صوّرتها).<br>';
+        h += '3️⃣ راجع الأسماء بلمحة (أو أنشئ <b>🆕 كشف جديد</b> في مكانك) واضغط <b>رفع الكل</b> — هتترتب جوه فولدر كل مريض على Drive فوراً!';
+        h += '</div>';
+        h += '<input id="camBulkFilesInp" type="file" accept="image/*" multiple style="display:none;" onchange="handleCameraCardFilesSelected(this)" />';
+        h += '<button class="btn btn-primary btn-full" style="padding:14px;font-size:14px;" onclick="document.getElementById(\'camBulkFilesInp\').click()">📂 اختار صور الكارت الآن (يمكن اختيار عشرات الصور معاً)</button>';
+        openModal(h);
+        return;
+      }
+
+      if (ci.stage === 'scanning' || ci.stage === 'uploading') {
+        h += '<div class="sub-box" style="text-align:center;padding:24px 14px;">';
+        h += '<div id="camScanProgTxt" style="font-size:13.5px;font-weight:900;color:var(--primary);margin-bottom:12px;">' + esc(ci.progressText) + '</div>';
+        h += '<div class="prog-track" style="height:10px;background:var(--border);"><div id="camProgFill" class="prog-fill" style="width:' + Math.max(5, ci.progressPct || 10) + '%;background:var(--primary);"></div></div>';
+        h += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">لا تغلق الشاشة حتى انتهاء الرفع على Google Drive...</div>';
+        h += '</div>';
+        openModal(h);
+        return;
+      }
+
+      if (ci.stage === 'done' && ci.summary) {
+        const sm = ci.summary;
+        h += '<div class="alert-box alert-green" style="font-size:13px;line-height:1.7;">';
+        h += '<b>🎉 تم تفريغ وترتيب الكارت بنجاح!</b><br>';
+        h += '• تم رفع <b>' + sm.uploadedPhotos + ' صورة</b> بنجاح.<br>';
+        h += '• تم ربطهم بـ <b>' + sm.patientsCount + ' مريض</b> داخل فولدراتهم على Drive.' + (sm.createdPatients ? ('<br>• تم إنشاء <b>' + sm.createdPatients + '</b> ملف مريض جديد تلقائياً.') : '');
+        h += '</div>';
+        if (sm.errors && sm.errors.length) {
+          h += '<div class="alert-box alert-amber" style="font-size:11.5px;">⚠️ ملاحظات: ' + esc(sm.errors.join(' | ')) + '</div>';
+        }
+        h += '<button class="btn btn-primary btn-full" onclick="closeModal();loadData(false);">✅ تمام — العودة للبرنامج</button>';
+        openModal(h);
+        return;
+      }
+
+      // Review Stage
+      const groups = ci.groups || [];
+      const clinics = (STATE.data && STATE.data.clinics) || [];
+      const allPatients = (STATE.data && STATE.data.patients) || [];
+
+      let readyGroups = 0;
+      let readyPhotos = 0;
+      groups.forEach(function(g) {
+        if (g.skipped) return;
+        const activeCnt = g.photos.filter(function(p) { return !p.excluded; }).length;
+        const hasTarget = Boolean(g.patientRow || (g.createNewMode && g.newName.trim().length >= 2));
+        if (activeCnt > 0 && hasTarget) {
+          readyGroups++;
+          readyPhotos += activeCnt;
+        }
+      });
+
+      h += '<div class="sub-box" style="padding:9px 11px;margin-bottom:10px;">';
+      h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">';
+      h += '<span style="font-size:12px;font-weight:900;">📊 ' + ci.rawPhotos.length + ' صورة ← ' + groups.length + ' مريض مقترح</span>';
+      h += '<button class="btn btn-outline btn-xs" onclick="openCameraImportModal()">🔄 اختيار صور أخرى</button>';
+      h += '</div>';
+      h += '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">';
+      h += '<span style="font-size:11px;color:var(--muted);font-weight:700;">فاصل التجميع:</span>';
+      [3, 5, 8, 15].forEach(function(gm) {
+        h += '<button class="chip ' + (ci.gapMinutes === gm ? 'active' : '') + '" style="padding:3px 9px;font-size:11px;" onclick="changeCamImportGap(' + gm + ')">' + gm + ' د</button>';
+      });
+      h += '</div></div>';
+
+      groups.forEach(function(g, gIdx) {
+        const activePhotos = g.photos.filter(function(p) { return !p.excluded; });
+        const hasTarget = Boolean(g.patientRow || (g.createNewMode && g.newName.trim().length >= 2));
+        const timeRange = formatCamTimeAr_(g.firstMs) + (g.lastMs > g.firstMs + 60000 ? (' – ' + formatCamTimeAr_(g.lastMs)) : '');
+
+        h += '<div class="cam-grp-card ' + (g.skipped ? 'skipped' : (hasTarget ? 'matched' : '')) + '">';
+        h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:5px;">';
+        h += '<div><div style="font-size:13px;font-weight:900;">#' + (gIdx + 1) + ' • 🕒 ' + esc(timeRange) + ' <span style="font-size:11px;color:var(--muted);font-weight:700;">(' + activePhotos.length + ' صورة • ' + esc(g.dateStr) + ')</span></div>';
+        if (g.matchNote) h += '<div style="font-size:11px;color:var(--green-txt);font-weight:800;">' + esc(g.matchNote) + '</div>';
+        h += '</div>';
+        h += '<div style="display:flex;gap:4px;">';
+        if (gIdx > 0 && !g.skipped) {
+          h += '<button class="btn btn-outline btn-xs" title="دمج مع المجموعة السابقة" onclick="mergeCamGroupWithPrev(' + gIdx + ')">🔗 دمج</button>';
+        }
+        h += '<button class="btn btn-outline btn-xs" onclick="_camImport.groups[' + gIdx + '].skipped=!_camImport.groups[' + gIdx + '].skipped;renderCameraImportModal_();">' + (g.skipped ? '↩️ استرجاع' : 'تخطي') + '</button>';
+        h += '</div></div>';
+
+        // شريط الصور المصغّرة (✕ لاستبعاد صورة مهزوزة | ✂️ لفصل مريض جديد بداية من هذه الصورة)
+        h += '<div class="cam-thumb-strip">';
+        g.photos.forEach(function(ph, pIdx) {
+          h += '<div class="cam-thumb-item ' + (ph.excluded ? 'excluded' : '') + (ph.isQrSeparator ? ' is-qr' : '') + '">';
+          h += '<img src="' + ph.thumbUrl + '" />';
+          h += '<button class="cam-thumb-del" title="استبعاد/إرجاع" onclick="toggleCamPhotoExclude(' + gIdx + ',' + pIdx + ')">' + (ph.excluded ? '+' : '✕') + '</button>';
+          if (pIdx > 0 && !g.skipped) {
+            h += '<button class="cam-thumb-split" title="افصل من هنا كمريض تاني" onclick="splitCamGroupAt(' + gIdx + ',' + pIdx + ')">✂️</button>';
+          }
+          if (ph.isQrSeparator) {
+            h += '<div class="cam-thumb-tag">QR فاصل</div>';
+          } else if (ph.excluded) {
+            h += '<div class="cam-thumb-tag">مستبعد</div>';
+          }
+          h += '</div>';
+        });
+        h += '</div>';
+
+        if (!g.skipped) {
+          h += '<div style="display:flex;gap:6px;margin-bottom:7px;">';
+          h += '<button class="btn btn-xs ' + (!g.createNewMode ? 'btn-primary' : 'btn-outline') + '" style="flex:1;" onclick="_camImport.groups[' + gIdx + '].createNewMode=false;renderCameraImportModal_();">👤 مريض مسجّل</button>';
+          h += '<button class="btn btn-xs ' + (g.createNewMode ? 'btn-primary' : 'btn-outline') + '" style="flex:1;" onclick="_camImport.groups[' + gIdx + '].createNewMode=true;_camImport.groups[' + gIdx + '].patientRow=0;renderCameraImportModal_();">➕ مريض جديد (كشف)</button>';
+          h += '</div>';
+
+          if (!g.createNewMode) {
+            const q = String(g.searchQ || '').trim().toLowerCase();
+            const filteredPts = q
+              ? allPatients.filter(function(p) { return (p.name + ' ' + p.phone + ' ' + p.clinic).toLowerCase().indexOf(q) !== -1; })
+              : allPatients;
+            h += '<input class="input" style="padding:6px 9px;font-size:12px;margin-bottom:5px;" value="' + escAttr(g.searchQ || '') + '" oninput="_camImport.groups[' + gIdx + '].searchQ=this.value;var sel=document.getElementById(\'camSel_' + gIdx + '\');if(sel)updateCamSelectOpts_(' + gIdx + ');" placeholder="🔍 ابحث بالاسم أو الموبايل..." />';
+            h += '<select id="camSel_' + gIdx + '" style="font-size:12px;padding:7px;margin-bottom:7px;" onchange="setCamGroupPatient(' + gIdx + ', this.value)">';
+            h += '<option value="0">— اختر المريض (' + filteredPts.length + ') —</option>';
+            filteredPts.slice(0, 120).forEach(function(p) {
+              h += '<option value="' + p.row + '" ' + (g.patientRow === p.row ? 'selected' : '') + '>' + esc(p.name) + ' (' + esc(p.clinic.replace(' Dental Clinic', '')) + ')</option>';
+            });
+            h += '</select>';
+          } else {
+            h += '<div class="grid-2" style="margin-bottom:6px;">';
+            h += '<input class="input" style="padding:7px;font-size:12px;" value="' + escAttr(g.newName) + '" oninput="_camImport.groups[' + gIdx + '].newName=this.value;updateCamSubmitBtn_();" placeholder="اسم المريض الجديد *" />';
+            h += '<input class="input" style="padding:7px;font-size:12px;" inputmode="tel" value="' + escAttr(g.newPhone) + '" oninput="_camImport.groups[' + gIdx + '].newPhone=this.value;" placeholder="الموبايل (اختياري)" />';
+            h += '</div>';
+            h += '<div class="grid-2" style="margin-bottom:7px;">';
+            h += '<select style="font-size:11.5px;padding:6px;" onchange="_camImport.groups[' + gIdx + '].newClinic=this.value;">';
+            clinics.forEach(function(c) {
+              h += '<option value="' + escAttr(c.name) + '" ' + (g.newClinic === c.name ? 'selected' : '') + '>' + esc(c.name.replace(' Dental Clinic', '')) + '</option>';
+            });
+            h += '</select>';
+            h += '<select style="font-size:11.5px;padding:6px;" onchange="_camImport.groups[' + gIdx + '].newStatus=this.value;">';
+            h += '<option value="كشف جديد" ' + (g.newStatus === 'كشف جديد' ? 'selected' : '') + '>🆕 كشف جديد</option>';
+            h += '<option value="نشط" ' + (g.newStatus === 'نشط' ? 'selected' : '') + '>🦷 تقويم نشط</option>';
+            h += '</select></div>';
+          }
+
+          h += '<div style="display:flex;gap:5px;flex-wrap:wrap;">';
+          ['قبل (Before)', 'أثناء (Progress)', 'بعد (After)'].forEach(function(cat) {
+            const shortC = cat.indexOf('قبل') === 0 ? 'قبل' : (cat.indexOf('بعد') === 0 ? 'بعد' : 'أثناء');
+            h += '<button class="chip ' + (g.category === cat ? 'active' : '') + '" style="padding:4px 10px;font-size:11px;" onclick="_camImport.groups[' + gIdx + '].category=\'' + escJs(cat) + '\';renderCameraImportModal_();">' + shortC + '</button>';
+          });
+          h += '</div>';
+        }
+        h += '</div>';
+      });
+
+      h += '<button id="camUploadAllBtn" class="btn btn-wa btn-full" style="padding:12px;font-size:13.5px;" ' + (readyPhotos === 0 ? 'disabled' : '') + ' onclick="startCameraBulkUploadNow()">🚀 رفع وترتيب ' + readyPhotos + ' صورة (' + readyGroups + ' مريض) على Drive</button>';
+      openModal(h);
+    }
+
+    function updateCamSelectOpts_(gIdx) {
+      const g = _camImport && _camImport.groups[gIdx];
+      const sel = document.getElementById('camSel_' + gIdx);
+      if (!g || !sel) return;
+      const allPatients = (STATE.data && STATE.data.patients) || [];
+      const q = String(g.searchQ || '').trim().toLowerCase();
+      const filteredPts = q
+        ? allPatients.filter(function(p) { return (p.name + ' ' + p.phone + ' ' + p.clinic).toLowerCase().indexOf(q) !== -1; })
+        : allPatients;
+      let opts = '<option value="0">— اختر المريض (' + filteredPts.length + ') —</option>';
+      filteredPts.slice(0, 120).forEach(function(p) {
+        opts += '<option value="' + p.row + '" ' + (g.patientRow === p.row ? 'selected' : '') + '>' + esc(p.name) + ' (' + esc(p.clinic.replace(' Dental Clinic', '')) + ')</option>';
+      });
+      sel.innerHTML = opts;
+    }
+
+    function updateCamSubmitBtn_() {
+      const btn = document.getElementById('camUploadAllBtn');
+      if (!btn || !_camImport) return;
+      let rg = 0, rp = 0;
+      (_camImport.groups || []).forEach(function(g) {
+        if (g.skipped) return;
+        const cnt = g.photos.filter(function(p) { return !p.excluded; }).length;
+        if (cnt > 0 && (g.patientRow || (g.createNewMode && g.newName.trim().length >= 2))) { rg++; rp += cnt; }
+      });
+      btn.disabled = (rp === 0);
+      btn.textContent = '🚀 رفع وترتيب ' + rp + ' صورة (' + rg + ' مريض) على Drive';
+    }
+
+    async function startCameraBulkUploadNow() {
+      const ci = _camImport;
+      if (!ci) return;
+      const activeGroups = (ci.groups || []).filter(function(g) {
+        if (g.skipped) return false;
+        const cnt = g.photos.filter(function(p) { return !p.excluded; }).length;
+        return cnt > 0 && (g.patientRow || (g.createNewMode && g.newName.trim().length >= 2));
+      });
+      if (!activeGroups.length) {
+        showToast('⚠️ اختر مريضاً واحداً على الأقل للرفع');
+        return;
+      }
+
+      const totalPhotos = activeGroups.reduce(function(acc, g) {
+        return acc + g.photos.filter(function(p) { return !p.excluded; }).length;
+      }, 0);
+
+      ci.stage = 'uploading';
+      ci.progressPct = 5;
+      ci.progressText = '⏳ جاري تجهيز الرفع لـ ' + totalPhotos + ' صورة...';
+      renderCameraImportModal_();
+
+      let donePhotos = 0;
+      let createdPatients = 0;
+      const errors = [];
+
+      const updateUi = function(msg) {
+        ci.progressText = msg;
+        ci.progressPct = Math.min(99, Math.round((donePhotos / Math.max(1, totalPhotos)) * 100));
+        const tEl = document.getElementById('camScanProgTxt');
+        const fEl = document.getElementById('camProgFill');
+        if (tEl) tEl.textContent = msg;
+        if (fEl) fEl.style.width = Math.max(6, ci.progressPct) + '%';
+      };
+
+      for (let gi = 0; gi < activeGroups.length; gi++) {
+        const g = activeGroups[gi];
+        let targetRow = g.patientRow;
+        let patLabel = '';
+
+        if (!targetRow && g.createNewMode && g.newName.trim()) {
+          updateUi('➕ جاري إنشاء ملف: ' + g.newName.trim() + '...');
+          try {
+            const addRes = await callGasPromise_('addNewPatient', {
+              name: g.newName.trim(),
+              phone: g.newPhone.trim(),
+              clinic: g.newClinic,
+              status: g.newStatus || 'كشف جديد',
+              visitType: '🟢 متابعة (15 د)',
+              lastVisit: g.newStatus === 'نشط' ? g.dateStr : ''
+            });
+            targetRow = addRes && addRes.row ? addRes.row : 0;
+            if (targetRow) {
+              createdPatients++;
+              patLabel = g.newName.trim();
+            }
+          } catch (e) {
+            errors.push('فشل إنشاء ' + g.newName + ': ' + (e.message || e));
+            continue;
+          }
+        } else {
+          const pObj = ((STATE.data && STATE.data.patients) || []).find(function(x) { return x.row === targetRow; });
+          patLabel = pObj ? pObj.name : ('مريض #' + targetRow);
+        }
+
+        if (!targetRow) continue;
+        const photosToSend = g.photos.filter(function(p) { return !p.excluded; });
+        const chunkSize = 3;
+
+        for (let pi = 0; pi < photosToSend.length; pi += chunkSize) {
+          const slice = photosToSend.slice(pi, pi + chunkSize);
+          updateUi('📤 جاري رفع ' + (donePhotos + 1) + '–' + Math.min(donePhotos + slice.length, totalPhotos) + ' / ' + totalPhotos + ' — ' + patLabel);
+          try {
+            const prepared = [];
+            for (let k = 0; k < slice.length; k++) {
+              const b64 = await compressImageFilePromise_(slice[k].file, 1400, 0.82);
+              prepared.push({
+                base64Data: b64,
+                mimeType: 'image/jpeg',
+                takenDate: slice[k].takenDate,
+                category: g.category,
+                caption: 'كاميرا (' + slice[k].takenTimeAr + ')'
+              });
+            }
+            const upRes = await callGasPromise_('uploadPatientPhotosBatch', {
+              row: targetRow,
+              category: g.category,
+              photos: prepared
+            });
+            donePhotos += (upRes && upRes.uploadedCount) ? upRes.uploadedCount : slice.length;
+          } catch (e) {
+            errors.push(patLabel + ': ' + (e.message || e));
+          }
+        }
+      }
+
+      ci.rawPhotos.forEach(function(p) { try { if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); } catch (e) {} });
+      ci.summary = {
+        uploadedPhotos: donePhotos,
+        patientsCount: activeGroups.length,
+        createdPatients: createdPatients,
+        errors: errors
+      };
+      ci.stage = 'done';
+      renderCameraImportModal_();
     }
 
     function onDeletePatientPhoto(photoId) {
@@ -7917,11 +8701,11 @@
     function saveVipCardCache_(token, infoObj) {
       if (!token || !infoObj || !infoObj.ok || infoObj.needsPhoneVerify) return;
       const payloadStr = JSON.stringify({ ts: Date.now(), info: infoObj });
-      try { localStorage.setItem('vip_card_cache_v107_' + token, payloadStr); } catch (e) {}
+      try { localStorage.setItem('vip_card_cache_v1016_' + token, payloadStr); } catch (e) {}
       if (typeof caches !== 'undefined') {
         try {
           caches.open(VIP_ID_CACHE_NAME_).then(function(cache) {
-            cache.put('/__vip_card_' + encodeURIComponent(token), new Response(payloadStr, {
+            cache.put('/__vip_card_v1016_' + encodeURIComponent(token), new Response(payloadStr, {
               headers: { 'Content-Type': 'application/json' }
             }));
           }).catch(function() {});
@@ -7931,7 +8715,7 @@
 
     function loadVipCardCacheLocal_(token) {
       try {
-        const raw = localStorage.getItem('vip_card_cache_v107_' + token);
+        const raw = localStorage.getItem('vip_card_cache_v1016_' + token);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.info && parsed.info.name) return parsed.info;
@@ -7942,7 +8726,7 @@
     function loadVipCardCacheShared_(token) {
       if (typeof caches === 'undefined') return Promise.resolve(null);
       return caches.open(VIP_ID_CACHE_NAME_)
-        .then(function(cache) { return cache.match('/__vip_card_' + encodeURIComponent(token)); })
+        .then(function(cache) { return cache.match('/__vip_card_v1016_' + encodeURIComponent(token)); })
         .then(function(res) { return res ? res.json() : null; })
         .then(function(parsed) { return (parsed && parsed.info && parsed.info.name) ? parsed.info : null; })
         .catch(function() { return null; });
