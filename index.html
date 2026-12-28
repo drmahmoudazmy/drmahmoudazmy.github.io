@@ -2258,6 +2258,116 @@
       padding: 1px 2px;
       pointer-events: none;
     }
+    /* V10.18: استوديو خطة العلاج والتكلفة + صندوق ردود الدكتور بالكارت */
+    .tp-section {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .tp-sec-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--primary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .tp-summary-box {
+      background: linear-gradient(135deg, rgba(0, 106, 97, 0.09), rgba(212, 175, 55, 0.08));
+      border: 1.5px solid rgba(0, 106, 97, 0.35);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .tp-tooth-row {
+      display: flex;
+      gap: 3px;
+      overflow-x: auto;
+      padding: 3px 0;
+      direction: ltr;
+      justify-content: center;
+    }
+    .tp-tooth {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 3px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tp-tooth.sel {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+    .tp-tooth-sep {
+      width: 2px;
+      background: var(--primary);
+      margin: 2px 3px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .tp-quote-bar {
+      background: var(--card);
+      border: 1.5px solid var(--primary);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .tp-quote-kpi-lbl { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .tp-quote-kpi-val { font-size: 13.5px; font-weight: 900; color: var(--text); }
+    .vip-reply-alert {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.08));
+      border: 1.5px solid var(--vip-accent);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--vip-text);
+    }
+    .vip-thread-item {
+      background: var(--vip-soft);
+      border: 1px solid var(--vip-card-border);
+      border-radius: 13px;
+      padding: 10px 11px;
+      margin-bottom: 9px;
+    }
+    .vip-thread-item:last-child { margin-bottom: 0; }
+    .vip-doc-reply-bubble {
+      margin-top: 8px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.07));
+      border: 1px solid var(--vip-accent);
+      border-radius: 11px;
+      padding: 9px 10px;
+    }
+    .vip-unread-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      margin-inline-start: 4px;
+      vertical-align: middle;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+    }
   </style>
 </head>
 <body>
@@ -2562,7 +2672,35 @@
         return;
       }
       if (urlParams.get('find') === '1') {
-        // شاشة فتح كارت المتابعة بدون إظهار شاشة باسورد الدكتور إطلاقاً
+        // V10.19: لو المريض فتح كارته قبل كده على الموبايل ده (بـ v2_ آمن) يفتح فوراً بضغطة واحدة بدون إعادة كتابة الرقم!
+        const isStaffDev = Boolean(localStorage.getItem('ortho_app_auth') || localStorage.getItem('ortho_staff_device'));
+        if (!isStaffDev && urlParams.get('switch') !== '1') {
+          const savedV2 = (localStorage.getItem('vip_saved_portal_token') || '').trim();
+          if (isSafeVipToken_(savedV2)) {
+            hideSplash_();
+            try { window.history.replaceState(null, '', window.location.pathname + '?p=' + encodeURIComponent(savedV2)); } catch (e) {}
+            openVipPatientPortal_(savedV2);
+            return;
+          }
+          readSharedPwaIdentity_().then(function(ident) {
+            if (ident && ident.type === 'vip' && isSafeVipToken_(ident.token)) {
+              hideSplash_();
+              try {
+                localStorage.setItem('vip_saved_portal_token', ident.token);
+                window.history.replaceState(null, '', window.location.pathname + '?p=' + encodeURIComponent(ident.token));
+              } catch (e) {}
+              openVipPatientPortal_(ident.token);
+            } else {
+              const sp2 = document.getElementById('bootSplash');
+              if (sp2) {
+                sp2.innerHTML = '<img src="logo-full.png" alt="Dr.Mahmoud Azmy" style="width:190px;max-width:72%;height:auto;border-radius:14px;" /><button class="btn btn-primary" style="margin-top:8px;" onclick="openPatientPhoneLookupModal()">🦷 افتح كارتك برقم الموبايل</button><a class="btn btn-outline btn-sm" style="margin-top:4px;color:#e2e8f0;border-color:rgba(255,255,255,0.22);" href="site.html">🏥 العودة لموقع العيادات</a>';
+              }
+              openPatientPhoneLookupModal();
+            }
+          });
+          return;
+        }
+        // شاشة فتح كارت المتابعة برقم الموبايل بدون إظهار شاشة باسورد الدكتور إطلاقاً
         const sp = document.getElementById('bootSplash');
         if (sp) {
           sp.innerHTML = '<img src="logo-full.png" alt="Dr.Mahmoud Azmy" style="width:190px;max-width:72%;height:auto;border-radius:14px;" /><button class="btn btn-primary" style="margin-top:8px;" onclick="openPatientPhoneLookupModal()">🦷 افتح كارتك برقم الموبايل</button><a class="btn btn-outline btn-sm" style="margin-top:4px;color:#e2e8f0;border-color:rgba(255,255,255,0.22);" href="site.html">🏥 العودة لموقع العيادات</a>';
@@ -3098,7 +3236,7 @@
 
           html += '<div class="actions-row">';
           if (c.wa1) html += '<a class="btn btn-wa" href="' + c.wa1 + '" target="_blank">' + mainBtnLbl + '</a>';
-          if (!isFinal && c.wa2) html += '<a class="btn btn-green" href="' + c.wa2 + '" target="_blank">🟢 2- الأخضر</a>';
+          if (!isFinal && c.wa2) html += '<a class="btn btn-green" href="' + c.wa2 + '" target="_blank">' + (c.wa3 ? '🟢 2- الأخضر' : '📲 2- رسالة للمرضى') + '</a>';
           if (!isFinal && c.wa3) html += '<a class="btn btn-red" href="' + c.wa3 + '" target="_blank">🔴 3- الأحمر</a>';
           html += '</div>';
 
@@ -3126,7 +3264,7 @@
           html += '<div id="' + p1 + '" class="msg-preview">';
           html += '<b>' + (isFinal ? '📋 الكشف النهائي:' : (isMid ? '📋 1- كشف المتابعة:' : '📋 1- اللستة:')) + '</b>\n' + esc(c.msg1) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg1) + '\')">📋 نسخ النص</button>';
           if (c.msg2) {
-            html += '\n\n<b>🟢 2- قالب الأخضر:</b>\n' + esc(c.msg2) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg2) + '\')">📋 نسخ الأخضر</button>';
+            html += '\n\n<b>' + (c.msg3 ? '🟢 2- قالب الأخضر:' : '📲 2- رسالة للمرضى:') + '</b>\n' + esc(c.msg2) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg2) + '\')">' + (c.msg3 ? '📋 نسخ الأخضر' : '📋 نسخ رسالة المرضى') + '</button>';
           }
           if (c.msg3) {
             html += '\n\n<b>🔴 3- قالب الأحمر:</b>\n' + esc(c.msg3) + '\n<button class="btn btn-outline btn-sm" style="margin-top:5px;" onclick="copyText(\'' + escJs(c.msg3) + '\')">📋 نسخ الأحمر</button>';
@@ -3279,6 +3417,7 @@
           html += '<span class="badge ' + (is30 ? 'b-red' : 'b-green') + '">' + (is30 ? '🔴 30 د' : '🟢 15 د') + '</span>';
           if (p.paymentReminder && p.paymentReminder.hasPendingPromise) html += '<span class="badge b-red" style="font-size:10px;">⏳ وعد: ' + p.paymentReminder.pendingAmount.toLocaleString() + ' ج</span>';
           if (p.paymentReminder && p.paymentReminder.isDueNextVisit) html += '<span class="badge b-amber" style="font-size:10px;">💰 قسط' + (p.paymentReminder.dueAmount ? ': ' + p.paymentReminder.dueAmount.toLocaleString() + ' ج' : '') + '</span>';
+          if (STATE.role === 'doctor' && p.treatmentPlan) html += '<span class="badge b-green" style="font-size:10px;">📋 ' + esc(p.treatmentPlan.caseType === 'two_phase' ? 'Phase 1+2' : (p.treatmentPlan.caseType === 'phase1_only' ? 'Phase 1' : (p.treatmentPlan.caseType === 'aligners' ? 'Aligners' : 'خطة'))) + (p.treatmentPlan.totalFee ? (' • ' + Number(p.treatmentPlan.totalFee).toLocaleString() + ' ج') : '') + '</span>';
           if (isNewConsultStatus_(p.status)) html += '<span class="badge" style="background:var(--blue-bg);color:var(--blue);">🆕 كشف جديد</span>';
           else if (p.isFrozen) html += '<span class="badge" style="background:var(--blue-bg);color:var(--blue);">❄️ مجمّد' + (p.freezeUntil ? (' حتى ' + esc(p.freezeUntil)) : '') + '</span>';
           else if (p.status !== 'نشط') html += '<span class="badge b-gray">' + esc(p.status) + '</span>';
@@ -4714,6 +4853,9 @@
         html += '<div style="font-weight:900;margin-bottom:4px;">🆕 حالة كشف جديد (خارج دورة الـ 28 يوم حالياً)</div>';
         html += '<div style="font-size:11.5px;margin-bottom:8px;">مش هينزل في رسائل المتابعة الشهرية ولا مخطط الهارموني إلا لو قرر يبدأ التقويم معاك.</div>';
         html += '<div class="actions-row" style="margin-top:0;">';
+        if (STATE.role === 'doctor') {
+          html += '<button class="btn btn-amber btn-xs" onclick="openTreatmentPlanModal(' + p.row + ')">📋 ' + (p.treatmentPlan ? 'تعديل خطة العلاج والتكلفة' : 'وضع خطة العلاج والتكلفة') + '</button>';
+        }
         html += '<button class="btn btn-green btn-xs" onclick="onConvertConsultToActive(' + p.row + ', false)">✅ بدأ التقويم (نشط 28 يوم)</button>';
         html += '<button class="btn btn-primary btn-xs" onclick="onConvertConsultToActive(' + p.row + ', true)">🔴 هيبدأ تركيب (نشط 30 د)</button>';
         html += '<button class="btn btn-outline btn-xs" style="color:var(--red);border-color:var(--red);" onclick="onArchiveConsultPatient(' + p.row + ')">❌ لم يكمل (أرشفة)</button>';
@@ -4813,6 +4955,9 @@
         }
       }
       html += '<div class="actions-row" style="margin-top:0;">';
+      if (STATE.role === 'doctor') {
+        html += '<button class="btn ' + (p.treatmentPlan ? 'btn-green' : 'btn-amber') + ' btn-xs" onclick="openTreatmentPlanModal(' + p.row + ')">📋 خطة العلاج والتكلفة</button>';
+      }
       html += '<button class="btn btn-outline btn-xs" onclick="openClinicalMapModal(' + p.row + ')">🦷 الأسلاك</button>';
       html += '<button class="btn btn-outline btn-xs" onclick="openPhotoAlbumModal(' + p.row + ')">📸 الصور (' + phCount + ')</button>';
       if (STATE.role === 'doctor') {
@@ -4821,6 +4966,11 @@
       html += '<button class="btn btn-amber btn-xs" onclick="openPatientQrModal(' + p.row + ')">📱 QR فوري</button>';
       html += '<button class="btn btn-primary btn-xs" onclick="openPatientVipLinkModal(' + p.row + ')">🌟 الكارت</button>';
       html += '</div></div>';
+
+      // V10.18: بطاقة ملخص خطة العلاج والتكلفة (للدكتور فقط)
+      if (STATE.role === 'doctor' && p.treatmentPlan) {
+        html += renderPatientTreatmentPlanCardHtml_(p);
+      }
 
       // ملخص الحسابات والأقساط وتذكير الدفع
       const premP = p.paymentReminder || {};
@@ -6557,6 +6707,13 @@
       ['تثبيت التطبيق', 'Install app'],
       [' أو ', ' or '],
       ['تمام 👍', 'Got it 👍'],
+      ['💬 وصلك رد جديد من د. محمود', '💬 New Reply from Dr. Mahmoud'],
+      ['اضغط هنا لقراءة رد الدكتور على رسالتك', 'Tap here to read Dr. Mahmoud\'s reply'],
+      ['قراءة ←', 'Read →'],
+      ['💬 رسائلك وردود د. محمود', '💬 Your Messages & Dr. Mahmoud\'s Replies'],
+      ['👨‍⚕️ رد د. محمود', '👨‍⚕️ Dr. Mahmoud\'s Reply'],
+      ['⏳ بانتظار رد الدكتور', '⏳ Waiting for doctor\'s reply'],
+      ['استفسار', 'Question'],
       ['افتحه بضغطة زي التطبيق في أي وقت', 'Open like an app in 1 tap anytime'],
       ['تثبيت', 'Install'],
 
@@ -7202,13 +7359,16 @@
           h += '<a href="' + escAttr(em.photoView) + '" target="_blank"><img src="' + escAttr(em.photoThumb) + '" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" /></a>';
         }
         h += '</div>';
-        h += '<div class="actions-row" style="margin-top:7px;">';
+        const emSafeId = escAttr(em.id);
+        const suggestedVal = em.suggestedWaReply || '';
+        h += '<textarea id="emRep_' + emSafeId + '" class="input" rows="2" style="font-size:12px;padding:7px 9px;margin-top:7px;" placeholder="✍️ اكتب ردك وتوجيهاتك لتظهر للمريض داخل كارته...">' + esc(suggestedVal) + '</textarea>';
+        h += '<div class="actions-row" style="margin-top:6px;">';
+        h += '<button class="btn btn-primary btn-xs" onclick="onSendEmergencyCardReply(\'' + escJs(em.id) + '\', false, this)">📩 إرسال الرد للكارت</button>';
         if (em.waPhone) {
-          const reply = em.suggestedWaReply || ('أهلاً يا ' + em.name + ' 👋 وصلنا بلاغ الطوارئ (' + em.issueType + ') — ولا يهمك خالص، هنظبطلك أقرب ميعاد طوارئ في عيادة ' + em.clinic + ' 🦷');
-          h += '<a class="btn btn-wa btn-xs" href="https://wa.me/' + em.waPhone + '?text=' + encodeURIComponent(reply) + '" target="_blank">📲 رد واتساب جاهز</a>';
+          h += '<button class="btn btn-wa btn-xs" onclick="onSendEmergencyCardReply(\'' + escJs(em.id) + '\', true, this)">📲 حفظ بالكارت + واتساب</button>';
         }
         if (em.patientRow) {
-          h += '<button class="btn btn-primary btn-xs" onclick="openSmartBookingModal(' + em.patientRow + ', false, \'\')">📅 حجز طوارئ</button>';
+          h += '<button class="btn btn-outline btn-xs" onclick="openSmartBookingModal(' + em.patientRow + ', false, \'\')">📅 حجز طوارئ</button>';
           h += '<button class="btn btn-amber btn-xs" onclick="openBookingRulesModal(' + em.patientRow + ', \'emergency\')">🚨 فتح حجز بالكارت</button>';
         }
         h += '<button class="btn btn-green btn-xs" onclick="onResolveEmergency(\'' + escJs(em.id) + '\')">✅ تم التعامل</button>';
@@ -7216,6 +7376,39 @@
       });
       h += '</div>';
       return h;
+    }
+
+    function onSendEmergencyCardReply(emId, alsoWa, btn) {
+      const inp = document.getElementById('emRep_' + emId);
+      const replyTxt = inp ? inp.value.trim() : '';
+      if (!replyTxt) {
+        showToast('⚠️ اكتب ردك أولاً في الخانة');
+        if (inp) inp.focus();
+        return;
+      }
+      const em = (STATE.data && Array.isArray(STATE.data.emergencies))
+        ? STATE.data.emergencies.find(function(x) { return x.id === emId; })
+        : null;
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري إرسال الرد لكارت المريض...');
+      google.script.run
+        .withSuccessHandler(function() {
+          if (STATE.data && Array.isArray(STATE.data.emergencies)) {
+            STATE.data.emergencies = STATE.data.emergencies.filter(function(x) { return x.id !== emId; });
+            saveLocalAppCache_(STATE.role, STATE.data);
+            renderAll();
+          }
+          showToast('✅ تم حفظ ردك وظهوره في كارت المريض بنجاح!');
+          if (alsoWa && em && em.waPhone) {
+            const msg = 'أهلاً يا ' + em.name + ' 👋 ردّ د. محمود بخصوص بلاغ (' + em.issueType + '):\n\n' + replyTxt;
+            window.open('https://wa.me/' + em.waPhone + '?text=' + encodeURIComponent(msg), '_blank');
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .replyToEmergencyReport({ id: emId, reply: replyTxt });
     }
 
     function onResolveEmergency(emId) {
@@ -7789,6 +7982,521 @@
           handleErr(err);
         })
         .saveClinicalMap(d);
+    }
+
+    // ---------------------------------------------------------------------
+    // V10.18: استوديو خطة العلاج الشاملة والتكلفة (كشف جديد / تقويم / Phase 1+2)
+    // ---------------------------------------------------------------------
+    function tpCaseTypeLabel_(ct) {
+      if (ct === 'two_phase') return '🔄 مرحلتين (Phase 1 ← تقويم)';
+      if (ct === 'phase1_only') return '🧩 جهاز فقط (Phase 1)';
+      if (ct === 'aligners') return '😁 تقويم شفاف (Aligners)';
+      return '🦷 تقويم ثابت';
+    }
+
+    function renderPatientTreatmentPlanCardHtml_(p) {
+      const tp = p.treatmentPlan;
+      if (!tp) return '';
+      let h = '<div class="tp-summary-box">';
+      h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">';
+      h += '<div style="font-size:12.5px;font-weight:900;color:var(--primary);">📋 خطة العلاج والتكلفة المتفق عليها</div>';
+      h += '<span class="badge b-green">' + esc(tpCaseTypeLabel_(tp.caseType)) + '</span>';
+      h += '</div>';
+
+      h += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;font-size:11px;">';
+      if (tp.durationMonths) h += '<span class="badge b-gray">⏱️ المدة: ' + tp.durationMonths + ' شهر</span>';
+      if (tp.bracesType && (tp.caseType === 'fixed' || tp.caseType === 'two_phase')) {
+        h += '<span class="badge b-gray">🦷 ' + esc(tp.bracesType) + '</span>';
+      }
+      if (tp.caseType === 'two_phase' || tp.caseType === 'phase1_only') {
+        const p1All = (tp.phase1Appliances || []).slice();
+        if (tp.phase1Custom) p1All.push(tp.phase1Custom);
+        if (p1All.length) {
+          h += '<span class="badge b-amber">🧩 Phase 1: ' + esc(p1All.join(' + ')) + (tp.phase1Months ? (' (' + tp.phase1Months + ' ش)') : '') + '</span>';
+        }
+        if (tp.phase1Status) {
+          h += '<span class="badge" style="background:var(--blue-bg);color:var(--blue);">' + esc(tp.phase1Status) + '</span>';
+        }
+      }
+      if (tp.extractionMode === 'extract' || tp.extractionMode === 'borderline') {
+        const tl = (tp.extractionTeeth || []).join(', ');
+        h += '<span class="badge b-red">🪥 ' + (tp.extractionMode === 'borderline' ? 'خلع مشروط' : 'خلع') + (tl ? (': ' + esc(tl)) : '') + (tp.extractionStatus ? (' • ' + esc(tp.extractionStatus)) : '') + '</span>';
+      } else if (tp.extractionMode === 'ipr') {
+        h += '<span class="badge b-amber">🪥 IPR (برد بين الأسنان)</span>';
+      } else {
+        h += '<span class="badge b-green">✅ بدون خلع</span>';
+      }
+      if (tp.useTads) {
+        const ts = (tp.tadsSites || []).join('، ');
+        h += '<span class="badge b-amber">🔩 TADs: ' + (tp.tadsCount || 1) + '×' + (ts ? (' (' + esc(ts) + ')') : '') + '</span>';
+      }
+      const auxAll = (tp.auxAppliances || []).slice();
+      if (tp.auxCustom) auxAll.push(tp.auxCustom);
+      if (auxAll.length) {
+        h += '<span class="badge b-gray">⚙️ أجهزة: ' + esc(auxAll.join(' + ')) + '</span>';
+      }
+      if (tp.retentionPlan) {
+        h += '<span class="badge b-gray">😁 المثبّت: ' + esc(tp.retentionPlan) + '</span>';
+      }
+      h += '</div>';
+
+      if (tp.diagnosisTags && tp.diagnosisTags.length) {
+        h += '<div style="font-size:11px;color:var(--muted);margin-bottom:5px;"><b>التشخيص:</b> ' + esc(tp.diagnosisTags.join(' • ')) + '</div>';
+      }
+      if (tp.clinicalNotes) {
+        h += '<div style="font-size:11.5px;color:var(--text);margin-bottom:7px;line-height:1.5;">📝 ' + esc(tp.clinicalNotes) + '</div>';
+      }
+
+      if (tp.totalFee || tp.downPayment || tp.monthlyInstallment) {
+        const scopeTxt = tp.pricingScope === 'phase1_only' ? ' (Phase 1 فقط)' : (tp.pricingScope === 'separate' ? ' (منفصلة)' : '');
+        h += '<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:7px 9px;font-size:11.5px;margin-bottom:7px;line-height:1.6;">';
+        h += '💰 <b>الإجمالي' + scopeTxt + ':</b> ' + Number(tp.totalFee || 0).toLocaleString() + ' ج';
+        if (tp.downPayment) h += ' &nbsp;|&nbsp; <b>المقدم:</b> ' + Number(tp.downPayment).toLocaleString() + ' ج';
+        if (tp.monthlyInstallment) h += '<br>📆 <b>الأقساط:</b> ' + Number(tp.monthlyInstallment).toLocaleString() + ' ج / شهر' + (tp.installmentMonths ? (' × ' + tp.installmentMonths + ' شهر') : '');
+        if (tp.phase1Fee && tp.pricingScope === 'separate') h += ' &nbsp;|&nbsp; <b>تكلفة Phase 1:</b> ' + Number(tp.phase1Fee).toLocaleString() + ' ج';
+        if (tp.financeNotes) h += '<br><span style="color:var(--muted);">' + esc(tp.financeNotes) + '</span>';
+        h += '</div>';
+      }
+
+      h += '<div class="actions-row" style="margin-top:0;">';
+      h += '<button class="btn btn-primary btn-xs" onclick="openTreatmentPlanModal(' + p.row + ')">✏️ تعديل الخطة</button>';
+      if (p.waPhone) {
+        h += '<button class="btn btn-wa btn-xs" onclick="sendTreatmentPlanWa(' + p.row + ')">📲 إرسال العرض للمريض واتساب</button>';
+      }
+      h += '</div></div>';
+      return h;
+    }
+
+    function buildTreatmentPlanWaMessage_(p, tp) {
+      const firstName = (p.name || '').trim().split(/\s+/)[0] || p.name;
+      const lines = [
+        'أهلاً بحضرتك يا ' + firstName + ' 👋✨',
+        'ده ملخص خطة علاج التقويم والتكلفة المتفق عليها مع د. محمود عزمي (' + (p.clinic || '').replace(' Dental Clinic', '') + '):',
+        ''
+      ];
+      if (tp.caseType === 'two_phase') {
+        const p1Arr = (tp.phase1Appliances || []).slice();
+        if (tp.phase1Custom) p1Arr.push(tp.phase1Custom);
+        lines.push('🦷 *المرحلة الأولى (Phase 1):* ' + (p1Arr.length ? p1Arr.join(' + ') : 'جهاز تقويم') + (tp.phase1Months ? (' (حوالي ' + tp.phase1Months + ' شهور)') : ''));
+        lines.push('🦷 *المرحلة الثانية (Phase 2):* تقويم ' + (tp.bracesType || 'ثابت') + (tp.phase2Months ? (' (حوالي ' + tp.phase2Months + ' شهر)') : ''));
+      } else if (tp.caseType === 'phase1_only') {
+        const p1Arr = (tp.phase1Appliances || []).slice();
+        if (tp.phase1Custom) p1Arr.push(tp.phase1Custom);
+        lines.push('🧩 *الجهاز المقترح:* ' + (p1Arr.length ? p1Arr.join(' + ') : 'جهاز تقويم'));
+      } else if (tp.caseType === 'aligners') {
+        lines.push('😁 *نظام العلاج:* تقويم شفاف (Clear Aligners)');
+      } else {
+        lines.push('🦷 *نظام العلاج:* تقويم ' + (tp.bracesType || 'ثابت'));
+      }
+      if (tp.durationMonths) lines.push('⏱️ *المدة التقديرية للعلاج:* حوالي ' + tp.durationMonths + ' شهر');
+
+      if (tp.extractionMode === 'extract') {
+        lines.push('• *الخطة:* تحتاج خلع قبل/أثناء التقويم حسب التقييم الإكلينيكي' + (tp.extractionNote ? (' (' + tp.extractionNote + ')') : ''));
+      } else if (tp.extractionMode === 'borderline') {
+        lines.push('• *الخطة:* يُعاد تقييم الحاجة للخلع بعد المرحلة الأولى من الرصّ');
+      } else if (tp.extractionMode === 'ipr') {
+        lines.push('• *الخطة:* بدون خلع (مع تنعيم بسيط بين الأسنان عند الحاجة)');
+      } else {
+        lines.push('• *الخطة:* بدون خلع أسنان ✅');
+      }
+
+      if (tp.useTads) {
+        lines.push('• *دعامات تقويمية صغيرة (TADs):* ' + (tp.tadsCount || 1) + ' دعامة لتثبيت ودقة الحركة');
+      }
+      const auxArr = (tp.auxAppliances || []).slice();
+      if (tp.auxCustom) auxArr.push(tp.auxCustom);
+      if (auxArr.length) {
+        lines.push('• *أجهزة مساعدة:* ' + auxArr.join(' + '));
+      }
+
+      if (tp.totalFee || tp.downPayment || tp.monthlyInstallment) {
+        lines.push('');
+        lines.push('💰 *التكلفة وخطة السداد:*');
+        if (tp.pricingScope === 'phase1_only') lines.push('_(التكلفة الخاصة بالمرحلة الأولى Phase 1)_');
+        if (tp.totalFee) lines.push('• *إجمالي التكلفة:* ' + Number(tp.totalFee).toLocaleString() + ' ج.م');
+        if (tp.downPayment) lines.push('• *المقدم عند البداية:* ' + Number(tp.downPayment).toLocaleString() + ' ج.م');
+        if (tp.monthlyInstallment) {
+          lines.push('• *القسط الشهري:* ' + Number(tp.monthlyInstallment).toLocaleString() + ' ج.م' + (tp.installmentMonths ? (' × ' + tp.installmentMonths + ' شهر') : ''));
+        }
+        if (tp.phase1Fee && tp.pricingScope === 'separate') {
+          lines.push('• *تكلفة جهاز المرحلة الأولى:* ' + Number(tp.phase1Fee).toLocaleString() + ' ج.م');
+        }
+        if (tp.financeNotes) lines.push('• ' + tp.financeNotes);
+      }
+
+      lines.push('');
+      lines.push('في انتظارك لبدء رحلة ابتسامتك الجديدة 🦷✨');
+      return lines.join('\n');
+    }
+
+    function sendTreatmentPlanWa(rowNum) {
+      const p = STATE.data.patients.find(function(x) { return x.row === rowNum; });
+      if (!p || !p.waPhone) { showToast('⚠️ لا يوجد رقم واتساب مسجل لهذا المريض'); return; }
+      const tp = p.treatmentPlan || (STATE.tpDraft && STATE.tpDraft.row === rowNum ? STATE.tpDraft : null);
+      if (!tp) { showToast('⚠️ احفظ خطة العلاج أولاً'); return; }
+      const msg = buildTreatmentPlanWaMessage_(p, tp);
+      window.open('https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    function openTreatmentPlanModal(rowNum) {
+      const p = STATE.data.patients.find(function(x) { return x.row === rowNum; });
+      if (!p) return;
+      const ex = p.treatmentPlan || {};
+      const fin = p.finance || {};
+      const finPlan = fin.plan || {};
+      const defaultDur = ex.durationMonths || (p.loyalty && p.loyalty.plannedMonths) || 18;
+      const defaultTotal = ex.totalFee || fin.totalFee || 0;
+      const defaultInst = ex.monthlyInstallment || finPlan.installmentAmount || 0;
+
+      STATE.tpDraft = {
+        row: p.row,
+        name: p.name,
+        clinic: p.clinic,
+        waPhone: p.waPhone || '',
+        caseType: ex.caseType || 'fixed',
+        bracesType: ex.bracesType || 'معدني (Metal)',
+        diagnosisTags: Array.isArray(ex.diagnosisTags) ? ex.diagnosisTags.slice() : [],
+        durationMonths: defaultDur,
+        phase1Appliances: Array.isArray(ex.phase1Appliances) ? ex.phase1Appliances.slice() : [],
+        phase1Custom: ex.phase1Custom || '',
+        phase1Months: ex.phase1Months || 8,
+        phase1Status: ex.phase1Status || 'قيد التجهيز',
+        phase2Months: ex.phase2Months || 16,
+        extractionMode: ex.extractionMode || 'none',
+        extractionTeeth: Array.isArray(ex.extractionTeeth) ? ex.extractionTeeth.slice() : [],
+        extractionStatus: ex.extractionStatus || 'قبل التركيب',
+        extractionNote: ex.extractionNote || '',
+        useTads: Boolean(ex.useTads),
+        tadsCount: ex.tadsCount || 2,
+        tadsSites: Array.isArray(ex.tadsSites) ? ex.tadsSites.slice() : [],
+        tadsNote: ex.tadsNote || '',
+        auxAppliances: Array.isArray(ex.auxAppliances) ? ex.auxAppliances.slice() : [],
+        auxCustom: ex.auxCustom || '',
+        retentionPlan: ex.retentionPlan || 'Essix شفاف',
+        clinicalNotes: ex.clinicalNotes || '',
+        pricingScope: ex.pricingScope || 'full',
+        phase1Fee: ex.phase1Fee || 0,
+        downPayment: ex.downPayment || 0,
+        monthlyInstallment: defaultInst,
+        installmentMonths: ex.installmentMonths || defaultDur,
+        totalFee: defaultTotal,
+        financeNotes: ex.financeNotes || '',
+        syncToFinance: true
+      };
+      renderTreatmentPlanModal_();
+    }
+
+    function tpToggleArrItem_(field, val) {
+      const d = STATE.tpDraft;
+      if (!d) return;
+      if (!Array.isArray(d[field])) d[field] = [];
+      const i = d[field].indexOf(val);
+      if (i === -1) d[field].push(val);
+      else d[field].splice(i, 1);
+      renderTreatmentPlanModal_();
+    }
+
+    function tpApplyExtPreset_(teethArr) {
+      const d = STATE.tpDraft;
+      if (!d) return;
+      d.extractionMode = (d.extractionMode === 'borderline') ? 'borderline' : 'extract';
+      d.extractionTeeth = teethArr.slice();
+      renderTreatmentPlanModal_();
+    }
+
+    function tpRecalcFinance_(changedField) {
+      const d = STATE.tpDraft;
+      if (!d) return;
+      const dpEl = document.getElementById('tpDownPay');
+      const miEl = document.getElementById('tpMonthlyInst');
+      const imEl = document.getElementById('tpInstMonths');
+      const tfEl = document.getElementById('tpTotalFee');
+
+      d.downPayment = Math.max(0, Math.round(Number(dpEl ? dpEl.value : d.downPayment) || 0));
+      d.monthlyInstallment = Math.max(0, Math.round(Number(miEl ? miEl.value : d.monthlyInstallment) || 0));
+      d.installmentMonths = Math.max(0, Math.round(Number(imEl ? imEl.value : d.installmentMonths) || 0));
+      d.totalFee = Math.max(0, Math.round(Number(tfEl ? tfEl.value : d.totalFee) || 0));
+
+      if (changedField === 'total') {
+        const rem = Math.max(0, d.totalFee - d.downPayment);
+        if (d.installmentMonths > 0) {
+          d.monthlyInstallment = Math.round(rem / d.installmentMonths);
+          if (miEl) miEl.value = d.monthlyInstallment || '';
+        }
+      } else {
+        if (d.downPayment > 0 || (d.monthlyInstallment > 0 && d.installmentMonths > 0)) {
+          d.totalFee = d.downPayment + (d.monthlyInstallment * d.installmentMonths);
+          if (tfEl) tfEl.value = d.totalFee || '';
+        }
+      }
+
+      const kpiBox = document.getElementById('tpQuoteKpiBox');
+      if (kpiBox) kpiBox.innerHTML = buildTpQuoteKpiInnerHtml_(d);
+    }
+
+    function buildTpQuoteKpiInnerHtml_(d) {
+      const remAfterDown = Math.max(0, (d.totalFee || 0) - (d.downPayment || 0));
+      return '<div><div class="tp-quote-kpi-lbl">المقدم</div><div class="tp-quote-kpi-val" style="color:var(--green-txt);">' + Number(d.downPayment || 0).toLocaleString() + ' ج</div></div>' +
+        '<div><div class="tp-quote-kpi-lbl">المتبقي أقساط</div><div class="tp-quote-kpi-val">' + Number(remAfterDown).toLocaleString() + ' ج</div></div>' +
+        '<div><div class="tp-quote-kpi-lbl">الإجمالي</div><div class="tp-quote-kpi-val" style="color:var(--primary);">' + Number(d.totalFee || 0).toLocaleString() + ' ج</div></div>';
+    }
+
+    function renderTreatmentPlanModal_() {
+      const d = STATE.tpDraft;
+      if (!d) return;
+      const isTwoPhase = (d.caseType === 'two_phase');
+      const isPhase1Only = (d.caseType === 'phase1_only');
+      const hasPhase1 = (isTwoPhase || isPhase1Only);
+
+      const p1Apps = ['Twin Block', 'RPE / Hyrax', 'MARPE', 'Quad Helix', 'Face Mask', 'Bite Plate', 'Lingual Arch', 'Nance', 'Space Maintainer', 'Lip Bumper'];
+      const bracesTypes = ['معدني (Metal)', 'ذاتي الربط (Self-Ligating)', 'شفاف/سيراميك (Ceramic)', 'جزئي (Sectional)'];
+      const diagList = ['Class I', 'Class II', 'Class III', 'Crowding', 'Spacing', 'Deep Bite', 'Open Bite', 'Crossbite', 'Impacted Canine', 'Midline Shift', 'Bimaxillary'];
+      const tadSites = ['IZC يمين', 'IZC شمال', 'Buccal Shelf يمين', 'Buccal Shelf شمال', 'Interradicular علوي', 'Interradicular سفلي', 'Palatal / MARPE', 'Anterior Intrusion'];
+      const auxApps = ['TPA', 'Nance', 'RPE / Hyrax', 'MARPE', 'Forsus', 'Carriere', 'Bite Turbos', 'Tongue Crib', 'Pendulum', 'Quad Helix'];
+      const retOpts = ['Essix شفاف', 'سلك داخلي + Essix', 'Hawley', 'يُحدد عند الفك'];
+      const upperTeeth = ['UR8','UR7','UR6','UR5','UR4','UR3','UR2','UR1','SEP','UL1','UL2','UL3','UL4','UL5','UL6','UL7','UL8'];
+      const lowerTeeth = ['LR8','LR7','LR6','LR5','LR4','LR3','LR2','LR1','SEP','LL1','LL2','LL3','LL4','LL5','LL6','LL7','LL8'];
+
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">📋 خطة العلاج والتكلفة — ' + esc(d.name) + '</div><button class="btn btn-outline btn-sm" onclick="openPatientModal(' + d.row + ')">رجوع</button></div>';
+
+      h += '<div class="tp-section">';
+      h += '<div class="tp-sec-title"><span>1️⃣ نظام العلاج والمراحل</span></div>';
+      h += '<div class="grid-2" style="margin-bottom:8px;">';
+      [
+        ['fixed', '🦷 تقويم ثابت (مرحلة 1)'],
+        ['two_phase', '🔄 مرحلتين (Phase 1 ← تقويم)'],
+        ['phase1_only', '🧩 جهاز فقط (Phase 1)'],
+        ['aligners', '😁 تقويم شفاف (Aligners)']
+      ].forEach(function(item) {
+        h += '<button class="btn btn-xs ' + (d.caseType === item[0] ? 'btn-primary' : 'btn-outline') + '" onclick="STATE.tpDraft.caseType=\'' + item[0] + '\';' + (item[0] === 'two_phase' ? 'STATE.tpDraft.durationMonths=(Number(STATE.tpDraft.phase1Months)||8)+(Number(STATE.tpDraft.phase2Months)||16);' : '') + 'renderTreatmentPlanModal_();">' + item[1] + '</button>';
+      });
+      h += '</div>';
+
+      if (hasPhase1) {
+        h += '<div style="background:var(--card);border:1.5px solid var(--amber);border-radius:11px;padding:9px;margin-bottom:8px;">';
+        h += '<div style="font-size:12px;font-weight:900;color:var(--amber);margin-bottom:6px;">🧩 تفاصيل المرحلة الأولى (Phase 1 Appliance)</div>';
+        h += '<div class="chips-wrap" style="margin-bottom:7px;">';
+        p1Apps.forEach(function(ap) {
+          const act = (d.phase1Appliances || []).indexOf(ap) !== -1;
+          h += '<button class="chip ' + (act ? 'active' : '') + '" style="font-size:11px;padding:4px 9px;" onclick="tpToggleArrItem_(\'phase1Appliances\',\'' + escJs(ap) + '\')">' + esc(ap) + '</button>';
+        });
+        h += '</div>';
+        h += '<input class="input" style="font-size:12px;padding:6px 9px;margin-bottom:7px;" value="' + escAttr(d.phase1Custom || '') + '" oninput="STATE.tpDraft.phase1Custom=this.value" placeholder="جهاز آخر أو تفاصيل Phase 1 (اختياري)..." />';
+        h += '<div class="grid-2">';
+        h += '<div><label style="font-size:11px;font-weight:700;color:var(--muted);">مدة Phase 1 (شهور)</label><input class="input" type="number" inputmode="numeric" style="font-size:12px;padding:6px;" value="' + (d.phase1Months || '') + '" oninput="STATE.tpDraft.phase1Months=Number(this.value)||0;' + (isTwoPhase ? 'STATE.tpDraft.durationMonths=STATE.tpDraft.phase1Months+(Number(STATE.tpDraft.phase2Months)||0);var el=document.getElementById(\'tpDurMonths\');if(el)el.value=STATE.tpDraft.durationMonths;' : 'STATE.tpDraft.durationMonths=STATE.tpDraft.phase1Months;var el=document.getElementById(\'tpDurMonths\');if(el)el.value=STATE.tpDraft.durationMonths;') + '" /></div>';
+        h += '<div><label style="font-size:11px;font-weight:700;color:var(--muted);">موقف Phase 1</label><select style="font-size:11.5px;padding:6px;" onchange="STATE.tpDraft.phase1Status=this.value">';
+        ['قيد التجهيز', 'شغّال في Phase 1', 'اكتمل — جاهز لـ Phase 2 ✅'].forEach(function(st) {
+          h += '<option value="' + escAttr(st) + '" ' + (d.phase1Status === st ? 'selected' : '') + '>' + esc(st) + '</option>';
+        });
+        h += '</select></div></div>';
+        if (isTwoPhase) {
+          h += '<div style="margin-top:6px;"><label style="font-size:11px;font-weight:700;color:var(--muted);">مدة المرحلة الثانية Phase 2 — التقويم الثابت (شهور)</label><input class="input" type="number" inputmode="numeric" style="font-size:12px;padding:6px;" value="' + (d.phase2Months || '') + '" oninput="STATE.tpDraft.phase2Months=Number(this.value)||0;STATE.tpDraft.durationMonths=(Number(STATE.tpDraft.phase1Months)||0)+STATE.tpDraft.phase2Months;var el=document.getElementById(\'tpDurMonths\');if(el)el.value=STATE.tpDraft.durationMonths;" /></div>';
+        }
+        h += '</div>';
+      }
+
+      if (d.caseType === 'fixed' || isTwoPhase) {
+        h += '<div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">نوع التقويم الثابت:</div>';
+        h += '<div class="chips-wrap" style="margin-bottom:8px;">';
+        bracesTypes.forEach(function(bt) {
+          h += '<button class="chip ' + (d.bracesType === bt ? 'active' : '') + '" style="font-size:11px;padding:4px 9px;" onclick="STATE.tpDraft.bracesType=\'' + escJs(bt) + '\';renderTreatmentPlanModal_();">' + esc(bt) + '</button>';
+        });
+        h += '</div>';
+      }
+
+      h += '<div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">⏱️ مدة العلاج الإجمالية المتوقعة (بالشهور):</div>';
+      h += '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">';
+      [6, 9, 12, 15, 18, 24, 30].forEach(function(m) {
+        h += '<button class="chip ' + (Number(d.durationMonths) === m ? 'active' : '') + '" style="font-size:11px;padding:4px 9px;" onclick="STATE.tpDraft.durationMonths=' + m + ';renderTreatmentPlanModal_();">' + m + ' ش</button>';
+      });
+      h += '<input id="tpDurMonths" class="input" type="number" inputmode="numeric" style="width:74px;padding:5px 7px;font-size:12px;" value="' + (d.durationMonths || '') + '" oninput="STATE.tpDraft.durationMonths=Number(this.value)||0" placeholder="شهور" />';
+      h += '</div></div>';
+
+      h += '<div class="tp-section">';
+      h += '<div class="tp-sec-title"><span>2️⃣ التشخيص وقرار الخلع (Extraction)</span></div>';
+      h += '<div class="chips-wrap" style="margin-bottom:9px;">';
+      diagList.forEach(function(tg) {
+        const act = (d.diagnosisTags || []).indexOf(tg) !== -1;
+        h += '<button class="chip ' + (act ? 'active' : '') + '" style="font-size:10.5px;padding:3px 8px;" onclick="tpToggleArrItem_(\'diagnosisTags\',\'' + escJs(tg) + '\')">' + esc(tg) + '</button>';
+      });
+      h += '</div>';
+
+      h += '<div class="grid-2" style="margin-bottom:8px;">';
+      [
+        ['none', '✅ بدون خلع'],
+        ['extract', '🪥 خلع أسنان'],
+        ['borderline', '⚖️ خلع مشروط (Re-eval)'],
+        ['ipr', '✨ IPR (برد بين الأسنان)']
+      ].forEach(function(em) {
+        const cls = d.extractionMode === em[0] ? (em[0] === 'extract' ? 'btn-red' : 'btn-primary') : 'btn-outline';
+        h += '<button class="btn btn-xs ' + cls + '" onclick="STATE.tpDraft.extractionMode=\'' + em[0] + '\';renderTreatmentPlanModal_();">' + em[1] + '</button>';
+      });
+      h += '</div>';
+
+      if (d.extractionMode === 'extract' || d.extractionMode === 'borderline') {
+        h += '<div style="background:var(--card);border:1px solid var(--border);border-radius:11px;padding:9px;">';
+        h += '<div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px;">اختيارات سريعة للخلع:</div>';
+        h += '<div class="chips-wrap" style="margin-bottom:7px;">';
+        h += '<button class="chip" style="font-size:10.5px;padding:3px 8px;" onclick="tpApplyExtPreset_([\'UR4\',\'UL4\',\'LR4\',\'LL4\'])">4×4 (أربع أربعات)</button>';
+        h += '<button class="chip" style="font-size:10.5px;padding:3px 8px;" onclick="tpApplyExtPreset_([\'UR4\',\'UL4\'])">Upper 4s فقط</button>';
+        h += '<button class="chip" style="font-size:10.5px;padding:3px 8px;" onclick="tpApplyExtPreset_([\'UR4\',\'UL4\',\'LR5\',\'LL5\'])">U4s + L5s</button>';
+        h += '<button class="chip" style="font-size:10.5px;padding:3px 8px;" onclick="tpApplyExtPreset_([\'UR5\',\'UL5\',\'LR5\',\'LL5\'])">4×5 (أربع خمسات)</button>';
+        h += '<button class="chip" style="font-size:10.5px;padding:3px 8px;" onclick="tpApplyExtPreset_([\'LR1\'])">Lower Incisor</button>';
+        h += '<button class="chip" style="font-size:10.5px;padding:3px 8px;" onclick="tpApplyExtPreset_([\'UR8\',\'UL8\',\'LR8\',\'LL8\'])">Wisdom (8s)</button>';
+        h += '<button class="chip" style="font-size:10.5px;padding:3px 8px;" onclick="tpApplyExtPreset_([])">مسح</button>';
+        h += '</div>';
+
+        h += '<div style="font-size:10.5px;color:var(--muted);text-align:center;margin-bottom:3px;">اضغط على الأسنان المطلوب خلعها (فك علوي / سفلي):</div>';
+        h += '<div class="tp-tooth-row">';
+        upperTeeth.forEach(function(t) {
+          if (t === 'SEP') { h += '<div class="tp-tooth-sep"></div>'; return; }
+          const sel = (d.extractionTeeth || []).indexOf(t) !== -1;
+          h += '<button class="tp-tooth ' + (sel ? 'sel' : '') + '" onclick="tpToggleArrItem_(\'extractionTeeth\',\'' + t + '\')">' + t.replace('UR','R').replace('UL','L') + '</button>';
+        });
+        h += '</div>';
+        h += '<div class="tp-tooth-row" style="margin-bottom:7px;">';
+        lowerTeeth.forEach(function(t) {
+          if (t === 'SEP') { h += '<div class="tp-tooth-sep"></div>'; return; }
+          const sel = (d.extractionTeeth || []).indexOf(t) !== -1;
+          h += '<button class="tp-tooth ' + (sel ? 'sel' : '') + '" onclick="tpToggleArrItem_(\'extractionTeeth\',\'' + t + '\')">' + t.replace('LR','R').replace('LL','L') + '</button>';
+        });
+        h += '</div>';
+        if ((d.extractionTeeth || []).length) {
+          h += '<div style="font-size:11.5px;font-weight:900;color:var(--red);margin-bottom:6px;text-align:center;">المحدد للخلع: ' + esc(d.extractionTeeth.join(' • ')) + '</div>';
+        }
+        h += '<div class="grid-2">';
+        h += '<select style="font-size:11.5px;padding:6px;" onchange="STATE.tpDraft.extractionStatus=this.value">';
+        ['قبل التركيب', 'أثناء العلاج', 'تم الخلع ✅'].forEach(function(es) {
+          h += '<option value="' + escAttr(es) + '" ' + (d.extractionStatus === es ? 'selected' : '') + '>' + esc(es) + '</option>';
+        });
+        h += '</select>';
+        h += '<input class="input" style="font-size:11.5px;padding:6px;" value="' + escAttr(d.extractionNote || '') + '" oninput="STATE.tpDraft.extractionNote=this.value" placeholder="ملاحظة خلع (مثال: ضرس لبني E)..." />';
+        h += '</div></div>';
+      }
+      h += '</div>';
+
+      h += '<div class="tp-section">';
+      h += '<div class="tp-sec-title"><span>3️⃣ المسامير التقويمية (TADs / Miniscrews)</span></div>';
+      h += '<div class="grid-2" style="margin-bottom:' + (d.useTads ? '8px' : '0') + ';">';
+      h += '<button class="btn btn-xs ' + (!d.useTads ? 'btn-primary' : 'btn-outline') + '" onclick="STATE.tpDraft.useTads=false;renderTreatmentPlanModal_();">بدون TADs</button>';
+      h += '<button class="btn btn-xs ' + (d.useTads ? 'btn-amber' : 'btn-outline') + '" onclick="STATE.tpDraft.useTads=true;if(!STATE.tpDraft.tadsCount)STATE.tpDraft.tadsCount=2;renderTreatmentPlanModal_();">🔩 استخدام TADs</button>';
+      h += '</div>';
+
+      if (d.useTads) {
+        h += '<div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:4px;">العدد:</div>';
+        h += '<div class="chips-wrap" style="margin-bottom:7px;">';
+        [1, 2, 3, 4, 6].forEach(function(cnt) {
+          h += '<button class="chip ' + (Number(d.tadsCount) === cnt ? 'active' : '') + '" style="font-size:11.5px;padding:4px 12px;" onclick="STATE.tpDraft.tadsCount=' + cnt + ';renderTreatmentPlanModal_();">' + cnt + '</button>';
+        });
+        h += '</div>';
+        h += '<div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:4px;">المكان (اختر واحد أو أكثر):</div>';
+        h += '<div class="chips-wrap" style="margin-bottom:7px;">';
+        tadSites.forEach(function(st) {
+          const act = (d.tadsSites || []).indexOf(st) !== -1;
+          h += '<button class="chip ' + (act ? 'active' : '') + '" style="font-size:11px;padding:4px 9px;" onclick="tpToggleArrItem_(\'tadsSites\',\'' + escJs(st) + '\')">' + esc(st) + '</button>';
+        });
+        h += '</div>';
+        h += '<input class="input" style="font-size:12px;padding:6px 9px;" value="' + escAttr(d.tadsNote || '') + '" oninput="STATE.tpDraft.tadsNote=this.value" placeholder="ملاحظة TADs (مثال: 2×12mm IZC أو توقيت التركيب)..." />';
+      }
+      h += '</div>';
+
+      h += '<div class="tp-section">';
+      h += '<div class="tp-sec-title"><span>4️⃣ الأجهزة المساعدة (Appliances) والمثبّت</span></div>';
+      h += '<div class="chips-wrap" style="margin-bottom:7px;">';
+      auxApps.forEach(function(ap) {
+        const act = (d.auxAppliances || []).indexOf(ap) !== -1;
+        h += '<button class="chip ' + (act ? 'active' : '') + '" style="font-size:11px;padding:4px 9px;" onclick="tpToggleArrItem_(\'auxAppliances\',\'' + escJs(ap) + '\')">' + esc(ap) + '</button>';
+      });
+      h += '</div>';
+      h += '<input class="input" style="font-size:12px;padding:6px 9px;margin-bottom:8px;" value="' + escAttr(d.auxCustom || '') + '" oninput="STATE.tpDraft.auxCustom=this.value" placeholder="جهاز مساعد آخر (اختياري)..." />';
+
+      h += '<div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:4px;">خطة المثبّت بعد الفك (Retention):</div>';
+      h += '<div class="chips-wrap" style="margin-bottom:8px;">';
+      retOpts.forEach(function(rt) {
+        h += '<button class="chip ' + (d.retentionPlan === rt ? 'active' : '') + '" style="font-size:11px;padding:4px 9px;" onclick="STATE.tpDraft.retentionPlan=\'' + escJs(rt) + '\';renderTreatmentPlanModal_();">' + esc(rt) + '</button>';
+      });
+      h += '</div>';
+      h += '<textarea class="input" rows="2" style="font-size:12px;padding:7px 9px;" oninput="STATE.tpDraft.clinicalNotes=this.value" placeholder="تفاصيل خطة العلاج والميكانيكس (مثال: Distalization على IZC + تصحيح Midline)...">' + esc(d.clinicalNotes || '') + '</textarea>';
+      h += '</div>';
+
+      h += '<div class="tp-section" style="border-color:var(--primary);">';
+      h += '<div class="tp-sec-title"><span>5️⃣ التكلفة والمقدم والأقساط (ج.م)</span></div>';
+
+      if (hasPhase1) {
+        h += '<div class="field" style="margin-bottom:8px;"><label>نطاق السعر</label><select style="font-size:12px;padding:7px;" onchange="STATE.tpDraft.pricingScope=this.value;renderTreatmentPlanModal_();">';
+        h += '<option value="full" ' + (d.pricingScope === 'full' ? 'selected' : '') + '>شامل المرحلتين معاً (Phase 1 + Phase 2)</option>';
+        h += '<option value="phase1_only" ' + (d.pricingScope === 'phase1_only' ? 'selected' : '') + '>تكلفة المرحلة الأولى (Phase 1) فقط حالياً</option>';
+        h += '<option value="separate" ' + (d.pricingScope === 'separate' ? 'selected' : '') + '>تكلفة منفصلة لجهاز Phase 1 + تقويم Phase 2</option>';
+        h += '</select></div>';
+        if (d.pricingScope === 'separate') {
+          h += '<div class="field" style="margin-bottom:8px;"><label>تكلفة جهاز المرحلة الأولى (Phase 1) (ج.م)</label><input class="input" type="number" inputmode="numeric" value="' + (d.phase1Fee || '') + '" oninput="STATE.tpDraft.phase1Fee=Number(this.value)||0" placeholder="مثال: 6000" /></div>';
+        }
+      }
+
+      h += '<div class="grid-2" style="margin-bottom:8px;">';
+      h += '<div><label style="font-size:11.5px;font-weight:800;color:var(--muted);">المقدم (ج.م)</label><input id="tpDownPay" class="input" type="number" inputmode="numeric" value="' + (d.downPayment || '') + '" oninput="tpRecalcFinance_(\'down\')" placeholder="مثال: 5000" /></div>';
+      h += '<div><label style="font-size:11.5px;font-weight:800;color:var(--muted);">القسط الشهري (ج.م)</label><input id="tpMonthlyInst" class="input" type="number" inputmode="numeric" value="' + (d.monthlyInstallment || '') + '" oninput="tpRecalcFinance_(\'inst\')" placeholder="مثال: 1000" /></div>';
+      h += '</div>';
+
+      h += '<div class="grid-2" style="margin-bottom:6px;">';
+      h += '<div><label style="font-size:11.5px;font-weight:800;color:var(--muted);">على كام شهر (عدد الأقساط)</label><input id="tpInstMonths" class="input" type="number" inputmode="numeric" value="' + (d.installmentMonths || '') + '" oninput="tpRecalcFinance_(\'months\')" placeholder="مثال: 18" /></div>';
+      h += '<div><label style="font-size:11.5px;font-weight:800;color:var(--muted);">إجمالي التكلفة (ج.م)</label><input id="tpTotalFee" class="input" type="number" inputmode="numeric" value="' + (d.totalFee || '') + '" oninput="tpRecalcFinance_(\'total\')" placeholder="يتحسب تلقائياً" /></div>';
+      h += '</div>';
+
+      h += '<div id="tpQuoteKpiBox" class="tp-quote-bar">' + buildTpQuoteKpiInnerHtml_(d) + '</div>';
+
+      h += '<input class="input" style="font-size:12px;padding:6px 9px;margin-top:8px;margin-bottom:8px;" value="' + escAttr(d.financeNotes || '') + '" oninput="STATE.tpDraft.financeNotes=this.value" placeholder="ملاحظة مالية (مثال: غير شامل المثبّت أو TADs إضافية)..." />';
+      h += '<label style="display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;cursor:pointer;">';
+      h += '<input type="checkbox" ' + (d.syncToFinance !== false ? 'checked' : '') + ' onchange="STATE.tpDraft.syncToFinance=this.checked" />';
+      h += '<span>تزامن تلقائي مع الحسابات والأقساط وعدّاد شهور العلاج</span>';
+      h += '</label>';
+      h += '</div>';
+
+      h += '<button class="btn btn-primary btn-full" style="margin-bottom:8px;" onclick="saveTreatmentPlanNow(this, false)">💾 حفظ خطة العلاج والتكلفة</button>';
+      if (d.waPhone) {
+        h += '<button class="btn btn-wa btn-full btn-sm" onclick="saveTreatmentPlanNow(this, true)">📲 حفظ + إرسال ملخص الخطة والتكلفة للمريض واتساب</button>';
+      }
+      openModal(h);
+    }
+
+    function saveTreatmentPlanNow(btn, sendWaAfter) {
+      const d = STATE.tpDraft;
+      if (!d) return;
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري حفظ خطة العلاج...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const savedPlan = (res && res.plan) ? res.plan : Object.assign({}, d);
+          const p = STATE.data.patients.find(function(x) { return x.row === d.row; });
+          if (p) {
+            p.treatmentPlan = savedPlan;
+            if (d.syncToFinance !== false) {
+              if (!p.finance) p.finance = { totalFee: 0, openingPaid: 0, totalPaid: 0, remaining: 0, payments: [], pendingPromises: [], plan: {} };
+              if (savedPlan.totalFee > 0) {
+                p.finance.totalFee = savedPlan.totalFee;
+                p.finance.remaining = Math.max(0, savedPlan.totalFee - (p.finance.totalPaid || 0));
+              }
+              if (savedPlan.monthlyInstallment > 0) {
+                if (!p.finance.plan) p.finance.plan = {};
+                p.finance.plan.installmentAmount = savedPlan.monthlyInstallment;
+                p.finance.plan.planMode = 'every_visit';
+              }
+              if (savedPlan.durationMonths >= 4 && p.loyalty) {
+                p.loyalty.plannedMonths = savedPlan.durationMonths;
+              }
+            }
+          }
+          showToast('✅ تم حفظ خطة العلاج والتكلفة ومزامنتها بنجاح!');
+          if (sendWaAfter && p && p.waPhone) {
+            const msg = buildTreatmentPlanWaMessage_(p, savedPlan);
+            window.open('https://wa.me/' + p.waPhone + '?text=' + encodeURIComponent(msg), '_blank');
+          }
+          openPatientModal(d.row);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ خطة العلاج والتكلفة'; }
+          handleErr(err);
+        })
+        .savePatientTreatmentPlan(d);
     }
 
     // ---------------------------------------------------------------------
@@ -8689,8 +9397,7 @@
     function showVipLinkReadyModal_(p, token) {
       const baseUrl = window.location.origin + window.location.pathname;
       const magicUrl = baseUrl + '?p=' + encodeURIComponent(token);
-      const waMsg = 'أهلاً يا ' + p.name + ' 👋 ده كارت متابعة التقويم الشخصي الخاص بك مع د. محمود عزمي 🦷✨\n' +
-        'تقدر منه تشوف ميعادك الجاي، عداد رحلتك، اللوكيشن، وتعليمات التقويم — وكمان تبلّغنا فوراً لو فيه أي طوارئ أو براكت وقعت:\n' + magicUrl;
+      const waMsg = 'أهلاً يا ' + p.name + ' 👋✨ ده كارت متابعة التقويم الخاص بك مع د. محمود عزمي — منه بتحجز مواعيدك وتتابع رحلتك:\n' + magicUrl + ' 🦷';
 
       let html = '<div class="modal-head"><div style="font-size:15.5px;font-weight:800;">🌟 كارت المريض الشخصي (VIP)</div><button class="btn btn-outline btn-sm" onclick="openPatientModal(' + p.row + ')">رجوع</button></div>';
       html += '<div class="alert-box alert-green">الكارت الشخصي لـ <b>' + esc(p.name) + '</b> جاهز — يفتح من غير باسورد ولا تحميل تطبيق!</div>';
@@ -9221,6 +9928,21 @@
       const isStandaloneApp = Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || Boolean(window.navigator.standalone);
       const canShowInstall = Boolean(!isStandaloneApp && !isPublicDemo);
       const installDismissed = Boolean(localStorage.getItem('vip_a2hs_dismissed_v14'));
+
+      const helpThread = (!isPublicDemo && Array.isArray(info.helpThread)) ? info.helpThread : [];
+      const repliedItems = helpThread.filter(function(it) { return Boolean(it.doctorReply); });
+      const latestReplySig = repliedItems.length ? (repliedItems[0].id + '|' + (repliedItems[0].repliedAt || '')) : '';
+      const seenReplySig = token ? (localStorage.getItem('vip_seen_reply_' + token) || '') : '';
+      const hasUnreadDocReply = Boolean(latestReplySig && latestReplySig !== seenReplySig);
+      window._vipLatestReplySig = latestReplySig;
+
+      if (hasUnreadDocReply) {
+        homeCoreHtml += '<div id="vipUnreadReplyAlert" class="vip-reply-alert" onclick="openVipHelpReplies_()">';
+        homeCoreHtml += '<div style="min-width:0;"><div style="font-size:12.5px;font-weight:900;">💬 وصلك رد جديد من د. محمود</div>';
+        homeCoreHtml += '<div style="font-size:11px;color:var(--vip-muted);font-weight:700;">اضغط هنا لقراءة رد الدكتور على رسالتك</div></div>';
+        homeCoreHtml += '<span class="vip-pill-accent">قراءة ←</span>';
+        homeCoreHtml += '</div>';
+      }
 
       if (cfg.announcement) {
         homeCoreHtml += '<div class="vip-announcement">✨ ' + esc(cfg.announcement) + '</div>';
@@ -9788,6 +10510,34 @@
 
       // D) محتوى قسم «المساعدة» (مخصص بالكامل للألاينر أو التقويم الثابت)
       let helpHtml = '';
+      if (helpThread.length > 0) {
+        helpHtml += '<div class="vip-card-lux" style="border-color:var(--vip-accent);">';
+        helpHtml += '<div class="vip-card-kicker"><span>💬 رسائلك وردود د. محمود</span><span class="vip-pill-accent">' + helpThread.length + '</span></div>';
+        helpThread.forEach(function(it) {
+          const isEm = (it.type === 'emergency');
+          helpHtml += '<div class="vip-thread-item">';
+          helpHtml += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">';
+          helpHtml += '<span style="font-size:11.5px;font-weight:900;color:' + (isEm ? '#dc2626' : 'var(--vip-accent-txt)') + ';">' + (isEm ? '🚨 ' : '❓ ') + esc(it.title || 'استفسار') + '</span>';
+          helpHtml += '<span style="font-size:10px;color:var(--vip-muted);font-weight:700;">' + esc(it.timestamp || '') + '</span>';
+          helpHtml += '</div>';
+          if (it.message) {
+            helpHtml += '<div style="font-size:12.5px;color:var(--vip-text);font-weight:700;line-height:1.55;">' + esc(it.message) + '</div>';
+          }
+          if (it.doctorReply) {
+            helpHtml += '<div class="vip-doc-reply-bubble">';
+            helpHtml += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">';
+            helpHtml += '<span style="font-size:11.5px;font-weight:900;color:var(--vip-accent-txt);">👨‍⚕️ رد د. محمود</span>';
+            if (it.repliedAt) helpHtml += '<span style="font-size:10px;color:var(--vip-muted);font-weight:700;">' + esc(it.repliedAt) + '</span>';
+            helpHtml += '</div>';
+            helpHtml += '<div style="font-size:12.5px;color:var(--vip-text);font-weight:800;line-height:1.65;white-space:pre-line;">' + esc(it.doctorReply) + '</div>';
+            helpHtml += '</div>';
+          } else {
+            helpHtml += '<div style="margin-top:6px;font-size:11px;color:var(--vip-muted);font-weight:700;">⏳ بانتظار رد الدكتور</div>';
+          }
+          helpHtml += '</div>';
+        });
+        helpHtml += '</div>';
+      }
       if (cfg.showEmergency) {
         const emOptions = isAligner
           ? [
@@ -9909,7 +10659,7 @@
         h += '<button class="vip-pill-tab ' + (curTab === 'home' ? 'active' : '') + '" id="vipNav_home" onclick="switchVipTab(\'home\')"><span class="p-ico">🏠</span><span>الرئيسية</span></button>';
         h += '<button class="vip-pill-tab ' + (curTab === 'visit' ? 'active' : '') + '" id="vipNav_visit" onclick="switchVipTab(\'visit\')"><span class="p-ico">' + (info.alignerPlan ? '😁' : '🎨') + '</span><span>جلستي</span>' + (visitHasDot ? '<span class="vip-nav-dot"></span>' : '') + '</button>';
         h += '<button class="vip-pill-tab ' + (curTab === 'rewards' ? 'active' : '') + '" id="vipNav_rewards" onclick="switchVipTab(\'rewards\')"><span class="p-ico">🎁</span><span>مكافآتي</span>' + (rewardsHasDot ? '<span class="vip-nav-dot green"></span>' : '') + '</button>';
-        h += '<button class="vip-pill-tab ' + (curTab === 'help' ? 'active' : '') + '" id="vipNav_help" onclick="switchVipTab(\'help\')"><span class="p-ico">💬</span><span>المساعدة</span></button>';
+        h += '<button class="vip-pill-tab ' + (curTab === 'help' ? 'active' : '') + '" id="vipNav_help" onclick="switchVipTab(\'help\')"><span class="p-ico">💬</span><span>المساعدة' + (hasUnreadDocReply ? '<span id="vipHelpUnreadDot" class="vip-unread-dot"></span>' : '') + '</span></button>';
         h += '</div>';
 
         h += '<div id="vipPane_home" class="vip-tab-pane ' + (curTab !== 'home' ? 'hidden' : '') + '">' + homeCoreHtml + '</div>';
@@ -9968,13 +10718,35 @@
         h += '<button class="vip-nav-btn ' + (curTab === 'home' ? 'active' : '') + '" id="vipNav_home" onclick="switchVipTab(\'home\')"><span class="v-ico">🏠</span><span>الرئيسية</span></button>';
         h += '<button class="vip-nav-btn ' + (curTab === 'visit' ? 'active' : '') + '" id="vipNav_visit" onclick="switchVipTab(\'visit\')"><span class="v-ico">🦷</span><span>جلستي</span>' + (visitHasDot ? '<span class="vip-nav-dot"></span>' : '') + '</button>';
         h += '<button class="vip-nav-btn ' + (curTab === 'rewards' ? 'active' : '') + '" id="vipNav_rewards" onclick="switchVipTab(\'rewards\')"><span class="v-ico">🎁</span><span>مكافآتي</span>' + (rewardsHasDot ? '<span class="vip-nav-dot green"></span>' : '') + '</button>';
-        h += '<button class="vip-nav-btn ' + (curTab === 'help' ? 'active' : '') + '" id="vipNav_help" onclick="switchVipTab(\'help\')"><span class="v-ico">💬</span><span>المساعدة</span></button>';
+        h += '<button class="vip-nav-btn ' + (curTab === 'help' ? 'active' : '') + '" id="vipNav_help" onclick="switchVipTab(\'help\')"><span class="v-ico">💬</span><span>المساعدة' + (hasUnreadDocReply ? '<span id="vipHelpUnreadDot" class="vip-unread-dot"></span>' : '') + '</span></button>';
         h += '</div></nav>';
       }
 
       shell.innerHTML = h;
       if (vipIsEn_()) vipTranslateSubtreeToEn_(shell);
       setTimeout(function() { initVipLuxuryMotion_(info, token, isPreviewMode); }, 80);
+    }
+
+    function markVipHelpRepliesRead_() {
+      if (window._vipToken && window._vipLatestReplySig) {
+        try { localStorage.setItem('vip_seen_reply_' + window._vipToken, window._vipLatestReplySig); } catch (e) {}
+      }
+      const dot = document.getElementById('vipHelpUnreadDot');
+      if (dot) dot.remove();
+      const alertBar = document.getElementById('vipUnreadReplyAlert');
+      if (alertBar) alertBar.remove();
+    }
+
+    function openVipHelpReplies_() {
+      markVipHelpRepliesRead_();
+      const paneHelp = document.getElementById('vipPane_help');
+      if (paneHelp) {
+        switchVipTab('help');
+      } else {
+        const accBody = document.getElementById('vipAccBody_help');
+        if (accBody && accBody.classList.contains('hidden')) toggleVipAccSection('help');
+        if (accBody) accBody.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     function switchVipTab(tabId) {
@@ -9985,6 +10757,7 @@
         if (pane) pane.classList.toggle('hidden', k !== tabId);
         if (btn) btn.classList.toggle('active', k === tabId);
       });
+      if (tabId === 'help') markVipHelpRepliesRead_();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -11647,9 +12420,8 @@
     }
 
     function buildVipCardWaMessage_(p, magicUrl) {
-      return 'أهلاً يا ' + p.name + ' 👋 ده كارت متابعة التقويم الشخصي الخاص بك مع د. محمود عزمي 🦷✨\n' +
-        'تقدر منه تشوف ميعادك الجاي، عداد رحلتك، اللوكيشن، وتعليمات التقويم — وكمان تبلّغنا فوراً لو فيه أي طوارئ أو براكت وقعت:\n' +
-        magicUrl;
+      return 'أهلاً يا ' + p.name + ' 👋✨ ده كارت متابعة التقويم الخاص بك مع د. محمود عزمي — منه بتحجز مواعيدك وتتابع رحلتك:\n' +
+        magicUrl + ' 🦷';
     }
 
     function getFilteredBulkVipPatients_() {
@@ -12194,18 +12966,53 @@
       let h = '<div class="alert-box" style="background:var(--blue-bg);color:var(--text);border:1px solid var(--blue);">';
       h += '<div style="margin-bottom:7px;font-size:13px;font-weight:800;color:var(--blue);">💬 استفسارات مرضى محوّلة من كارت الـ VIP (' + list.length + ')</div>';
       list.forEach(function(iq) {
-        const waTxt = 'أهلاً يا ' + iq.name + ' 👋 بخصوص سؤالك من كارت المتابعة (' + iq.question.slice(0, 60) + '): ';
+        const safeId = escAttr(iq.id);
         h += '<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:7px;">';
         h += '<div style="font-weight:800;font-size:13px;">' + esc(iq.name) + ' <span style="font-weight:400;font-size:11px;color:var(--muted);">• ' + esc(iq.clinic.replace(' Dental Clinic', '')) + ' • ' + esc(iq.timestamp) + '</span></div>';
         h += '<div style="font-size:12px;margin:4px 0 7px;line-height:1.5;">❓ ' + esc(iq.question) + '</div>';
+        h += '<textarea id="inqRep_' + safeId + '" class="input" rows="2" style="font-size:12px;padding:7px 9px;margin-bottom:6px;" placeholder="✍️ اكتب ردك هنا ليظهر للمريض مباشرة داخل كارته..."></textarea>';
         h += '<div class="actions-row" style="margin-top:0;">';
-        if (iq.waPhone) h += '<a class="btn btn-wa btn-xs" href="https://wa.me/' + iq.waPhone + '?text=' + encodeURIComponent(waTxt) + '" target="_blank">📲 رد واتساب</a>';
-        if (iq.patientRow) h += '<button class="btn btn-outline btn-xs" onclick="openPatientModal(' + iq.patientRow + ')">👤 الكارت</button>';
-        h += '<button class="btn btn-green btn-xs" onclick="onResolveInquiry(\'' + escJs(iq.id) + '\')">✅ تم الرد</button>';
+        h += '<button class="btn btn-primary btn-xs" onclick="onSendInquiryCardReply(\'' + escJs(iq.id) + '\', false, this)">📩 إرسال الرد لكارت المريض</button>';
+        if (iq.waPhone) h += '<button class="btn btn-wa btn-xs" onclick="onSendInquiryCardReply(\'' + escJs(iq.id) + '\', true, this)">📲 حفظ بالكارت + واتساب</button>';
+        if (iq.patientRow) h += '<button class="btn btn-outline btn-xs" onclick="openPatientModal(' + iq.patientRow + ')">👤 الملف</button>';
+        h += '<button class="btn btn-outline btn-xs" onclick="onResolveInquiry(\'' + escJs(iq.id) + '\')">✅ إغلاق</button>';
         h += '</div></div>';
       });
       h += '</div>';
       return h;
+    }
+
+    function onSendInquiryCardReply(inqId, alsoWa, btn) {
+      const inp = document.getElementById('inqRep_' + inqId);
+      const replyTxt = inp ? inp.value.trim() : '';
+      if (!replyTxt) {
+        showToast('⚠️ اكتب ردك أولاً في الخانة');
+        if (inp) inp.focus();
+        return;
+      }
+      const iq = (STATE.data && Array.isArray(STATE.data.inquiries))
+        ? STATE.data.inquiries.find(function(x) { return x.id === inqId; })
+        : null;
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري إرسال الرد لكارت المريض...');
+      google.script.run
+        .withSuccessHandler(function() {
+          if (STATE.data && Array.isArray(STATE.data.inquiries)) {
+            STATE.data.inquiries = STATE.data.inquiries.filter(function(x) { return x.id !== inqId; });
+            saveLocalAppCache_(STATE.role, STATE.data);
+            renderAll();
+          }
+          showToast('✅ تم إرسال ردك وظهوره في كارت المريض بنجاح!');
+          if (alsoWa && iq && iq.waPhone) {
+            const msg = 'أهلاً يا ' + iq.name + ' 👋 ردّ د. محمود على سؤالك في كارت المتابعة:\n\n«' + replyTxt + '»';
+            window.open('https://wa.me/' + iq.waPhone + '?text=' + encodeURIComponent(msg), '_blank');
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (btn) btn.disabled = false;
+          handleErr(err);
+        })
+        .replyToPatientInquiry({ id: inqId, reply: replyTxt });
     }
 
     function onResolveInquiry(inqId) {
